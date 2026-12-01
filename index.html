@@ -8737,20 +8737,31 @@ async function loadDashboardPayslips(){
                 margin-top:35px;
               }
 
+              /* Compact payslip layout: keep the complete payslip on ONE A4 page */
+              .payslip{box-sizing:border-box;width:100%;max-width:750px;padding:22px}
+              .header{padding-bottom:10px}
+              .logo{width:76px;max-height:68px;margin-bottom:5px}
+              .company{font-size:22px}
+              .address{font-size:10px;margin-top:3px}
+              .document-title{margin-top:8px;padding:5px 15px;font-size:12px}
+              .section-title{margin:12px 0 6px;font-size:10px}
+              .employee-grid{gap:7px;padding:10px}
+              .field-label{font-size:8px;margin-bottom:2px}
+              .field-value{font-size:10px}
+              .row{padding:6px 5px;font-size:10px;gap:8px}
+              .total-row{padding:7px 8px;margin-top:2px}
+              .net{margin-top:10px;padding:12px}
+              .net-label{font-size:12px}
+              .net-amount{font-size:20px}
+              .signatures{gap:30px;margin-top:28px}
+              .signature{font-size:10px;padding-top:6px}
+              .footer{font-size:9px;margin-top:12px}
               @media print{
-                body{
-                  padding:0;
-                }
-
-                .payslip{
-                  border:none;
-                  padding:20px;
-                }
-
-                @page{
-                  size:A4;
-                  margin:12mm;
-                }
+                @page{size:A4 portrait;margin:7mm}
+                html,body{width:100%;height:auto;margin:0!important;padding:0!important}
+                body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .payslip{width:100%;max-width:none;margin:0!important;padding:7mm!important;border:0!important;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;zoom:.88}
+                .header,.employee-grid,.row,.net,.signatures{break-inside:avoid;page-break-inside:avoid}
               }
 
               @media(max-width:500px){
@@ -9208,7 +9219,16 @@ async function loadDashboardPayslips(){
                     const target=document.querySelector('.payslip');
                     const logo=target.querySelector('.logo');
                     if(logo && !logo.complete){await new Promise(resolve=>{logo.onload=resolve;logo.onerror=resolve;});}
-                    const canvas=await window.html2canvas(target,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false});
+                    const rendered=await window.html2canvas(target,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,windowWidth:target.scrollWidth});
+                    // Export as one A4-portrait page, scaling the entire payslip to fit.
+                    const canvas=document.createElement('canvas');
+                    canvas.width=1654; canvas.height=2339;
+                    const ctx=canvas.getContext('2d');
+                    ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+                    const margin=70;
+                    const fit=Math.min((canvas.width-margin*2)/rendered.width,(canvas.height-margin*2)/rendered.height);
+                    const drawWidth=rendered.width*fit, drawHeight=rendered.height*fit;
+                    ctx.drawImage(rendered,(canvas.width-drawWidth)/2,(canvas.height-drawHeight)/2,drawWidth,drawHeight);
                     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
                     if(!blob) throw new Error('Could not create the PNG file.');
                     const safeName='${escapeHTML(staff.name).replace(/[^a-z0-9_-]/gi,'-')}';
