@@ -4246,6 +4246,43 @@ async function loadStaffWeeklyAttendance(dates) {
 }
 
 
+// Schedule assignment helpers. Legacy "WORK" records remain equivalent to 3:00 PM.
+function isStaffWorkAssignment(value){
+  return value === "WORK" || ["15:00", "16:00", "17:00", "18:00", "19:00", "20:00"].includes(value);
+}
+
+function getStaffShiftStart(value){
+  return value === "WORK" || !isStaffWorkAssignment(value) ? "15:00" : value;
+}
+
+function getMondayForScheduleDate(dateString){
+  const date = new Date(dateString + "T12:00:00");
+  const day = date.getDay();
+  date.setDate(date.getDate() + (day === 0 ? -6 : 1 - day));
+  return date.toLocaleDateString("en-CA", {timeZone:"Asia/Manila"});
+}
+
+async function getEmployeeScheduledShift(employeeId, dateString){
+  try{
+    const weekStart = getMondayForScheduleDate(dateString);
+    const scheduleSnap = await getDoc(doc(db, "schedules", weekStart));
+    const assignments = scheduleSnap.exists()
+      ? (scheduleSnap.data().assignments || {})
+      : {};
+    const assignedValue = assignments[employeeId]?.[dateString] || "";
+    return {
+      scheduledStart: isStaffWorkAssignment(assignedValue)
+        ? getStaffShiftStart(assignedValue)
+        : "15:00",
+      scheduledEnd: "00:00",
+      assignment: assignedValue
+    };
+  }catch(error){
+    console.error("Unable to load employee shift assignment:", error);
+    return {scheduledStart:"15:00", scheduledEnd:"00:00", assignment:""};
+  }
+}
+
 function renderStaffWeeklySchedule(){
 
   const scheduleEl =
@@ -4387,10 +4424,10 @@ const attendance =
   staffWeeklyAttendance[`${employeeId}_${date}`] || {};
 
 const isAbsent =
-  value === "WORK" && attendance.status === "ABSENT";
+  isStaffWorkAssignment(value) && attendance.status === "ABSENT";
 
 const isLate =
-  value === "WORK" &&
+  isStaffWorkAssignment(value) &&
   !isAbsent &&
   Number(attendance.lateMinutes || 0) > 0;
 
@@ -4409,7 +4446,7 @@ const isLate =
     border:1px solid #e7ad3e;
     border-radius:8px;
   `
-  : value === "WORK"
+  : isStaffWorkAssignment(value)
   ? `
     background:transparent;
     color:#168bff;
@@ -4463,16 +4500,19 @@ if(canEdit && !isAbsent){
       "
           >
 <option value="" ${value === "" ? "selected" : ""}></option>
-<option value="WORK" ${value === "WORK" ? "selected" : ""}>
-  3PM
-</option>
+<option value="15:00" ${getStaffShiftStart(value) === "15:00" && isStaffWorkAssignment(value) ? "selected" : ""}>3PM</option>
+<option value="16:00" ${value === "16:00" ? "selected" : ""}>4PM</option>
+<option value="17:00" ${value === "17:00" ? "selected" : ""}>5PM</option>
+<option value="18:00" ${value === "18:00" ? "selected" : ""}>6PM</option>
+<option value="19:00" ${value === "19:00" ? "selected" : ""}>7PM</option>
+<option value="20:00" ${value === "20:00" ? "selected" : ""}>8PM</option>
 <option value="RD" ${value === "RD" ? "selected" : ""}>
   RD
 </option>
           </select>
         `;
 if(
-  value === "WORK" &&
+  isStaffWorkAssignment(value) &&
   date <= todayDate &&
   !attendance.timeIn &&
   !attendance.status
@@ -4513,7 +4553,7 @@ padding:6px 2px;
             font-weight:800;
             ${pillStyle}
           ">
-${isAbsent ? "ABSENT" : value === "WORK" ? "3PM" : value === "RD" ? "RD" : "-"}</span>
+${isAbsent ? "ABSENT" : isStaffWorkAssignment(value) ? ({"15:00":"3PM","16:00":"4PM","17:00":"5PM","18:00":"6PM","19:00":"7PM","20:00":"8PM"}[getStaffShiftStart(value)] || "3PM") : value === "RD" ? "RD" : "-"}</span>
         `;
       }
 
@@ -4564,7 +4604,7 @@ ${isAbsent ? "ABSENT" : value === "WORK" ? "3PM" : value === "RD" ? "RD" : "-"}<
 
 select.style.background = "transparent";
 select.style.color =
-  select.value === "WORK" ? "#168bff" :
+  isStaffWorkAssignment(select.value) ? "#168bff" :
   select.value === "RD" ? "#35c978" : "#aaa";
 
 select.style.border = "none";
@@ -7147,7 +7187,7 @@ async function loadDashboardPerformanceChart(){
           attendanceMap[`${employee.id}_${date}`];
 
         return (
-          assignments[employee.id]?.[date] === "WORK" &&
+          isStaffWorkAssignment(assignments[employee.id]?.[date]) &&
           attendance?.timeIn &&
           String(attendance.status || "").toUpperCase() !== "ABSENT"
         );
@@ -7527,7 +7567,7 @@ async function loadDashboardBusinessPerformance(){
       const attendance = attendanceByStaff[employee.id];
 
       return (
-        assignments[employee.id]?.[today] === "WORK" &&
+        isStaffWorkAssignment(assignments[employee.id]?.[today]) &&
         attendance?.timeIn &&
         String(attendance.status || "").toUpperCase() !== "ABSENT"
       );
@@ -7747,7 +7787,7 @@ async function loadDashboardPayroll(){
       staff.forEach(employee => {
 
         const scheduled =
-          assignments[employee.id]?.[date] === "WORK";
+          isStaffWorkAssignment(assignments[employee.id]?.[date]);
 
         const attendance =
           attendanceMap[`${employee.id}_${date}`] || {};
@@ -8318,7 +8358,7 @@ async function loadDashboardPayslips(){
           attendanceByStaffAndDate[`${employee.id}_${date}`];
 
         const wasScheduled =
-          assignments[employee.id]?.[date] === "WORK";
+          isStaffWorkAssignment(assignments[employee.id]?.[date]);
 
         // Record every deduction with its actual attendance date.
         if(String(attendance?.status || "").toUpperCase() === "ABSENT"){
@@ -9630,9 +9670,13 @@ function calculateLateAttendance(timeIn, shiftStart, dailyRate, attendanceDate){
 
   const [inHour, inMinute] = timeIn.split(":").map(Number);
 
-  // FIXED SCHEDULE: 3:00 PM FOR ALL EMPLOYEES
+  // Use the employee's assigned start time (legacy records default to 3:00 PM).
   const actualMinutes = inHour * 60 + inMinute;
-  const scheduledMinutes = 15 * 60;
+  const safeShiftStart = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(shiftStart || ""))
+    ? String(shiftStart)
+    : "15:00";
+  const [scheduledHour, scheduledMinute] = safeShiftStart.split(":").map(Number);
+  const scheduledMinutes = scheduledHour * 60 + scheduledMinute;
 
   // Get the actual attendance weekday
   const day = new Date(attendanceDate + "T12:00:00").getDay();
@@ -9641,8 +9685,7 @@ function calculateLateAttendance(timeIn, shiftStart, dailyRate, attendanceDate){
 
   if(day >= 1 && day <= 4){
     // MONDAY TO THURSDAY
-    // No deduction until 3:15 PM
-    // At 3:16 PM, deduct 16 pesos
+    // 15-minute grace period for Monday to Thursday.
     if(actualMinutes > scheduledMinutes + 15){
       lateMinutes = actualMinutes - scheduledMinutes;
     }
@@ -9712,6 +9755,9 @@ async function recordAttendance(type){
     }
 
     const { time } = getManilaDateTime();
+    const assignedShift = type === "TIME IN"
+      ? await getEmployeeScheduledShift(employee.id, date)
+      : {scheduledStart:"15:00", scheduledEnd:"00:00"};
 
     // GET PREVIOUS CALENDAR DATE
     const [year, month, day] =
@@ -9737,7 +9783,7 @@ async function recordAttendance(type){
           throw new Error("ALREADY_IN");
         }
 
-        const shiftStart = "15:00";
+        const shiftStart = assignedShift.scheduledStart;
 
         const lateInfo = calculateLateAttendance(
           time,
@@ -9754,7 +9800,8 @@ async function recordAttendance(type){
           timeIn: time,
           timeOut: null,
           timeOutDate: null,
-          scheduledStart: "15:00",
+          scheduledStart: shiftStart,
+          scheduledEnd: "00:00",
           lateMinutes: lateInfo.lateMinutes,
           lateDeduction: lateInfo.lateDeduction,
 
@@ -9937,7 +9984,7 @@ async function markStaffAbsent(employeeId, employeeName, date){
   const assignment =
     staffScheduleDraft[employeeId] || {};
 
-  if(assignment[date] !== "WORK"){
+  if(!isStaffWorkAssignment(assignment[date])){
     alert("Only staff scheduled to work can be marked absent.");
     return;
   }
@@ -10329,6 +10376,7 @@ console.log("TIME OUT VALUE:", JSON.stringify(enteredTimeOut));
     );
 
     message.textContent = "Saving attendance...";
+    const assignedShift = await getEmployeeScheduledShift(employeeId, date);
 
     await runTransaction(db, async transaction => {
 
@@ -10359,8 +10407,7 @@ if(finalTimeOut && finalTimeOut.slice(0,5) < finalTimeIn.slice(0,5)){
   finalTimeOutDate = nextDate.toISOString().slice(0, 10);
 
 }
-      const shiftStart =
-        employee.defaultShiftStart || "15:00";
+      const shiftStart = assignedShift.scheduledStart || employee.defaultShiftStart || "15:00";
 
       const lateInfo = calculateLateAttendance(
         finalTimeIn,
@@ -10388,7 +10435,8 @@ if(finalTimeOut && finalTimeOut.slice(0,5) < finalTimeIn.slice(0,5)){
 timeIn: finalTimeIn,
 timeOut: finalTimeOut,
 timeOutDate: finalTimeOut ? finalTimeOutDate : null,
-        scheduledStart: "15:00",
+        scheduledStart: shiftStart,
+        scheduledEnd: "00:00",
         lateMinutes: lateInfo.lateMinutes,
         lateDeduction: lateInfo.lateDeduction,
         status: "PRESENT",
