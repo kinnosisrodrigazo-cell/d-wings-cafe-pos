@@ -8298,7 +8298,9 @@ async function loadDashboardPayslips(){
 
       let daysWorked = 0;
       let lateDeductions = 0;
+      let absentDeductions = 0;
       let incentivePay = 0;
+      const deductionDetails = [];
 
       const currentDate = new Date(weekStart + "T12:00:00");
 
@@ -8318,6 +8320,17 @@ async function loadDashboardPayslips(){
         const wasScheduled =
           assignments[employee.id]?.[date] === "WORK";
 
+        // Record every deduction with its actual attendance date.
+        if(String(attendance?.status || "").toUpperCase() === "ABSENT"){
+          const absentAmount = Number(attendance.absentDeduction) || 500;
+          absentDeductions += absentAmount;
+          deductionDetails.push({
+            date,
+            type: "Absent",
+            amount: absentAmount
+          });
+        }
+
         const actuallyWorked = (
           wasScheduled &&
           attendance?.timeIn &&
@@ -8328,9 +8341,15 @@ async function loadDashboardPayslips(){
 
           daysWorked++;
 
-          lateDeductions += Number(
-            attendance.lateDeduction
-          ) || 0;
+          const lateAmount = Number(attendance.lateDeduction) || 0;
+          lateDeductions += lateAmount;
+          if(lateAmount > 0){
+            deductionDetails.push({
+              date,
+              type: "Late",
+              amount: lateAmount
+            });
+          }
 
           // DAILY COMPLETED SALES
           const dailySales =
@@ -8372,10 +8391,11 @@ async function loadDashboardPayslips(){
         // BASIC PAY + SALES INCENTIVES
         const totalEarnings = grossSalary + incentivePay;
 
-        // DEDUCT LATE AMOUNTS
+        // INCLUDE BOTH LATE AND ABSENCE DEDUCTIONS.
+        const totalDeductions = lateDeductions + absentDeductions;
         const netPay = Math.max(
           0,
-          totalEarnings - lateDeductions
+          totalEarnings - totalDeductions
         );
 
         payslips.push({
@@ -8387,6 +8407,9 @@ async function loadDashboardPayslips(){
           incentivePay,
           totalEarnings,
           lateDeductions,
+          absentDeductions,
+          totalDeductions,
+          deductionDetails,
           netPay
         });
 
@@ -8455,10 +8478,20 @@ async function loadDashboardPayslips(){
             </div>
 
             <div class="row">
-              <span>Late Deductions</span>
+              <span>Total Deductions</span>
               <strong style="color:#ff7777">
-                - ${peso(staff.lateDeductions)}
+                - ${peso(staff.totalDeductions)}
               </strong>
+            </div>
+            <div style="font-size:12px;margin:8px 0;color:var(--muted,#aaa)">
+              ${staff.deductionDetails.length
+                ? staff.deductionDetails.map(item => `
+                    <div class="row" style="padding:3px 0">
+                      <span>${escapeHTML(item.date)} — ${escapeHTML(item.type)}</span>
+                      <strong style="color:#ff7777">- ${peso(item.amount)}</strong>
+                    </div>
+                  `).join("")
+                : '<div>No deductions recorded for this period.</div>'}
             </div>
 
             <hr>
@@ -9123,17 +9156,19 @@ async function loadDashboardPayslips(){
 
               <div class="section-title">Deductions</div>
 
-              <div class="row">
-                <span>Late Deduction</span>
-                <strong class="deduction">
-                  - ${peso(staff.lateDeductions)}
-                </strong>
-              </div>
+              ${staff.deductionDetails.length
+                ? staff.deductionDetails.map(item => `
+                    <div class="row">
+                      <span>${escapeHTML(item.date)} — ${escapeHTML(item.type)} Deduction</span>
+                      <strong class="deduction">- ${peso(item.amount)}</strong>
+                    </div>
+                  `).join("")
+                : '<div class="row"><span>No deductions recorded</span><strong>₱0.00</strong></div>'}
 
               <div class="row total-row">
                 <span>TOTAL DEDUCTIONS</span>
                 <strong class="deduction">
-                  ${peso(staff.lateDeductions)}
+                  - ${peso(staff.totalDeductions)}
                 </strong>
               </div>
 
