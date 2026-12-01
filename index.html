@@ -2562,6 +2562,62 @@ td{border-color:#2c394b!important}
 }
 </style>
 
+
+
+<style id="dw-attendance-natural-page-scroll-fix">
+/* ATTENDANCE SCROLL FIX — use the document as the only vertical scroller.
+   Keep schedule/data tables horizontally scrollable inside their own wrappers. */
+html:has(#employeeAttendancePage:not(.hidden)),
+body:has(#employeeAttendancePage:not(.hidden)){
+  height:auto!important;
+  min-height:100%!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body:has(#employeeAttendancePage:not(.hidden)) main{
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+body:has(#employeeAttendancePage:not(.hidden)) #app{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  align-items:stretch!important;
+}
+body:has(#employeeAttendancePage:not(.hidden)) #app>section#employeeAttendancePage{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  flex:1 0 auto!important;
+  touch-action:pan-y!important;
+}
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-center-grid,
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-left-column,
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-right-column{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .panel{
+  max-height:none!important;
+  overflow:visible!important;
+}
+/* Preserve intentional horizontal scrolling for wide attendance/schedule tables. */
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .attendance-table-wrap,
+body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-schedule-table-wrap{
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  touch-action:pan-x pan-y!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+</style>
+
 </head>
 <body>
 <header style="display:none">
