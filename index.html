@@ -2033,6 +2033,297 @@ td{border-color:#2c394b!important}
 @media(max-width:900px){.sauce-grid,.store-task-grid,.cashier-flavor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){.daily-checklist-page{padding:10px!important;border-radius:14px}.checklist-topbar{padding:17px;align-items:flex-start}.checklist-actions{width:100%}.checklist-actions button{flex:1 1 130px}.checklist-progress-grid{gap:8px}.checklist-progress-card{padding:14px}.checklist-progress-number{font-size:26px}.sauce-grid,.store-task-grid,.cashier-flavor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.checklist-section{padding:14px}.buy-list{grid-template-columns:1fr}.recipe-modal{padding:17px}}
 
 </style>
+<style id="restored-app-layout-and-order-history-style">
+#unliUpgradeModal.hidden {
+  display: none !important;
+}
+
+#unliUpgradeModal:not(.hidden) {
+  display: flex !important;
+}
+#unliUpgradeModal [data-upgrade-payment] {
+  margin-top: 22px;
+}
+
+#unliUpgradeModal > div {
+  overflow: visible;
+}
+
+/* ORDER HISTORY - COMPACT TABLET LANDSCAPE */
+#orderHistory .order-list-card {
+  display: grid !important;
+  grid-template-columns: 11% 11% 13% 45% 20% !important;
+  align-items: start;
+  min-height: 0;
+  padding: 8px 5px;
+  margin-bottom: 0;
+  border-radius: 0;
+  gap: 4px;
+}
+
+#orderHistory .order-list-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  grid-column: auto !important;
+}
+
+/* FORCE ORDER HISTORY INTO FIVE HORIZONTAL COLUMNS */
+#orderHistory .order-list-card {
+  display: grid !important;
+  grid-template-columns: 110px 110px 130px minmax(300px, 1fr) 110px !important;
+  align-items: start !important;
+  column-gap: 8px !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+#orderHistory .order-list-card > div:nth-child(1) {
+  grid-column: 1 !important;
+}
+
+#orderHistory .order-list-card > div:nth-child(2) {
+  grid-column: 2 !important;
+}
+
+#orderHistory .order-list-card > div:nth-child(3) {
+  grid-column: 3 !important;
+}
+
+#orderHistory .order-list-card > div:nth-child(4) {
+  grid-column: 4 !important;
+}
+
+#orderHistory .order-list-card > div:nth-child(5) {
+  grid-column: 5 !important;
+}
+
+#orderHistory .order-list-card > div:last-child button {
+  width: 100% !important;
+  margin: 0 0 5px !important;
+}
+
+/* MODERN FLAVOR QUANTITY BUTTONS */
+#flavorOptions .flavor-quantity-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+#flavorOptions .flavor-quantity-controls button {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border: 1px solid #d6a43b;
+  border-radius: 10px;
+  background: #252525;
+  color: #e7ad3e;
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#flavorOptions .flavor-quantity-controls .flavor-plus {
+  background: #e7ad3e;
+  color: #171717;
+  border-color: #e7ad3e;
+}
+
+#flavorOptions .flavor-quantity-controls button:active {
+  transform: scale(0.90);
+}
+
+#flavorOptions .flavor-quantity-controls button:hover {
+  filter: brightness(1.15);
+}
+
+#flavorOptions .flavor-quantity {
+  min-width: 24px;
+  text-align: center;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+/* CLEAN FLAVOR SELECTION - NO CHECKBOX TICKS */
+#flavorOptions .flavor-option {
+  position: relative;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+#flavorOptions .flavor-option input[type="checkbox"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+#flavorOptions .flavor-option.selected {
+  border: 1px solid #e7ad3e !important;
+  background: #3a3020 !important;
+  color: #f5bd4f !important;
+  box-shadow: 0 0 8px rgba(231, 173, 62, 0.18);
+}
+
+#flavorOptions .flavor-option:has(input:checked) span {
+  color: #f5bd4f;
+  font-weight: 900;
+}
+
+#flavorOptions input[type="checkbox"][name="wingFlavor"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#flavorOptions input[type="checkbox"][name="wingFlavor"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* GOLD HIGHLIGHT FOR SELECTED FLAVORS */
+#flavorOptions .flavor-option.selected {
+  background: #3a3020 !important;
+  border: 2px solid #e7ad3e !important;
+  color: #f5bd4f !important;
+  box-shadow: 0 0 10px rgba(231, 173, 62, 0.5) !important;
+}
+/* Your existing CSS above */
+/* ORDER HISTORY AND REPORT ALIGNMENT */
+#historyPage,
+#reportPage {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+#historyPage > .panel,
+#reportPage > .panel {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 18px;
+  box-sizing: border-box;
+}
+
+/* ORDER HISTORY BUTTON */
+#orderHistoryBtn {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#historyPage {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#historyPage > .panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* DASHBOARD USES THE SAME RIGHT CONTENT COLUMN AS EVERY OTHER PAGE */
+#dashboardPage{
+  position:static !important;
+  width:auto !important;
+  max-width:none !important;
+  min-width:0 !important;
+  margin:0 !important;
+}
+
+#dashboardPage > .panel{
+  width:100%;
+  box-sizing:border-box;
+}
+
+</style>
+
+          
+<style id="inventory-two-column-layout-final">
+/* Inventory page must occupy the right content column beside the permanent POS sidebar. */
+@media screen and (min-width: 601px) {
+  #app:not(.hidden) {
+    display: grid !important;
+    grid-template-columns: 218px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: start !important;
+    column-gap: 16px !important;
+    row-gap: 0 !important;
+  }
+  #app:not(.hidden) > .terminal-nav {
+    display: flex !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 218px !important;
+    min-width: 218px !important;
+    max-width: 218px !important;
+    align-self: start !important;
+  }
+  #app:not(.hidden) > #inventoryPage:not(.hidden) {
+    display: block !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    justify-self: stretch !important;
+    align-self: start !important;
+  }
+  #inventoryPage .inv-shell {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+  }
+}
+@media screen and (min-width: 601px) and (max-width: 850px) {
+  #app:not(.hidden) { grid-template-columns: 66px minmax(0, 1fr) !important; }
+  #app:not(.hidden) > .terminal-nav { width: 66px !important; min-width: 66px !important; max-width: 66px !important; }
+}
+@media screen and (max-width: 600px) {
+  #app:not(.hidden) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    row-gap: 8px !important;
+  }
+  #app:not(.hidden) > .terminal-nav {
+    display: flex !important; grid-column: 1 !important; grid-row: 1 !important;
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+  }
+  #app:not(.hidden) > #inventoryPage:not(.hidden) {
+    display: block !important; grid-column: 1 !important; grid-row: 2 !important;
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    margin: 0 !important;
+  }
+}
+/* Crisp stock-box icon in the sidebar */
+#inventoryBtn svg { display: block !important; width: 21px !important; height: 21px !important; flex: 0 0 21px !important; stroke: currentColor !important; fill: none !important; }
+</style>
 <style id="daily-report-modern-style">#reportPage .daily-report-shell{padding:22px;border:1px solid rgba(201,166,92,.2);background:linear-gradient(160deg,#181a1d,#121416);border-radius:18px}#reportPage .daily-report-heading h2{margin:4px 0;font-size:26px;letter-spacing:-.6px;font-weight:650;color:#f4f4f2}#reportPage .report-eyebrow{font-size:10px;letter-spacing:2px;color:#c6a15a;margin:0;font-weight:700}#reportPage .report-muted{color:#92979b;font-size:12px;margin:4px 0}#reportPage .report-date-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0 8px;align-items:end}#reportPage .report-date-controls label{grid-column:1/-1;font-size:10px;letter-spacing:1.4px;color:#aeb2b5;font-weight:700}#reportPage .report-date-controls input{grid-column:1/-1;min-width:0}#reportPage .report-date-controls button{margin:0;min-height:40px;border-radius:10px;font-size:12px}#reportPage .daily-report-content{margin-top:14px}#reportPage .daily-report-content .row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}#reportPage .daily-report-content .panel{background:#1d2022;border:1px solid rgba(255,255,255,.07);border-radius:13px;padding:14px;margin:10px 0}#reportPage .daily-report-content .total{color:#e5bd72;font-size:20px;font-weight:700}#reportPage .payment-summary{margin-top:16px;padding:15px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#1a1c1e}#reportPage .payment-heading{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:1.1px;margin-bottom:12px}#reportPage .payment-grid{display:grid;grid-template-columns:1fr;gap:8px}#reportPage .payment-card{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:#222527}#reportPage .payment-card span{font-size:10px;color:#a9adaf;letter-spacing:1px;font-weight:700}#reportPage .payment-card strong{font-size:16px;color:#e6c273}#reportPage .report-export{width:100%;margin-top:14px;border-radius:10px}@media(min-width:700px){#reportPage .report-date-controls{grid-template-columns:minmax(180px,1fr) auto auto auto}#reportPage .report-date-controls label{grid-column:1/-1}#reportPage .report-date-controls input{grid-column:auto}#reportPage .payment-grid{grid-template-columns:repeat(3,1fr)}#reportPage .payment-card{display:block}#reportPage .payment-card strong{display:block;margin-top:8px}}</style>
 <style id="report-mini-analytics-style">#reportPage .report-chart-panel h3,#reportPage .report-top-products h3{font-size:11px;letter-spacing:1.3px;color:#aaa;margin:0 0 12px}.hourly-bars{height:120px;display:flex;align-items:flex-end;gap:3px;border-bottom:1px solid #383b3d}.hour-bar-wrap{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}.hour-bar{width:100%;max-width:14px;background:linear-gradient(#dfb86a,#9a7131);border-radius:3px 3px 0 0}.hour-bar-wrap span{font-size:8px;color:#85898b;height:10px}.top-product-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}.top-product-rank{color:#c9a35e;font-size:11px;width:20px}.top-product-name{flex:1;font-size:12px}.top-product-row strong{font-size:12px;color:#eee}</style>
 
@@ -5264,7 +5555,7 @@ function renderDailyOrderSearch(searchTerm){
         <div class="small">${itemsHTML}</div>
 
         <div style="text-align:right;margin-top:8px">
-          <strong>${peso(Number(order.total) || 0)}</strong>
+          <strong>${peso(getOrderSalesTotal(order))}</strong>
         </div>
       </div>
     `;
@@ -5837,11 +6128,12 @@ const valid = adjustableFlavorOrder
   if(pendingRequiresDip && !selectedDip) return;
 if(pendingIsStandaloneDip){
   const notes = document.getElementById("flavorCustomNotes").value.trim();
+  const originalDip = editingCartIndex !== null ? cart[editingCartIndex] : null;
   const dipItems = selectedFlavors.map(dipName => ({
     name: dipName,
     category: "Extras",
     price: 25,
-    qty: 1,
+    qty: originalDip && String(originalDip.name).toUpperCase() === dipName ? (Number(originalDip.qty) || 1) : 1,
     flavors: [],
     dip: null,
     includedItems: [],
@@ -5881,20 +6173,12 @@ const updatedItem = {
       qty: cart[editingCartIndex].qty
     };
   } else {
-    const existingUnli = updatedItem.name.startsWith("UNLI")
-      ? cart.find(item => item.name === updatedItem.name)
-      : null;
-
-if(existingUnli){
-  existingUnli.qty++;
-  existingUnli.flavors = [...selectedFlavors];
-  existingUnli.customNotes = updatedItem.customNotes;
-} else {
-      cart.push({
-        ...updatedItem,
-        qty:1
-      });
-    }
+    // Keep each UNLI order as its own cart line so a second guest's flavor
+    // selection cannot overwrite the first guest's selections.
+    cart.push({
+      ...updatedItem,
+      qty:1
+    });
   }
 
    document.getElementById("flavorModal").classList.add("hidden");
@@ -6333,6 +6617,11 @@ function escapeHTML(value){
   })[char]);
 }
 
+// The UNLI upgrade is stored separately for auditability; include it in all sales totals.
+function getOrderSalesTotal(order){
+  return (Number(order?.total) || 0) + (Number(order?.upgradeAmount) || 0);
+}
+
 async function loadOrderHistory(){
   const historyEl = document.getElementById("orderHistory");
 
@@ -6433,11 +6722,15 @@ historyEl.innerHTML = `
           </div>
         `).join("")}
 
-        <strong>TOTAL: ${peso(Number(order.total) || 0)}</strong>
+        ${Number(order.upgradeAmount) > 0 ? `<div style="color:#e7ad3e">UNLI UPGRADE: +${peso(order.upgradeAmount)}</div>` : ""}
+        <strong>TOTAL: ${peso(getOrderSalesTotal(order))}</strong>
 
         ${status === "VOID" ? `
           <div style="color:#ff7777;margin-top:4px">
             VOID REASON: ${escapeHTML(order.voidReason || "Not provided")}
+          </div>
+          <div style="color:#ff9999;margin-top:3px">
+            VOIDED BY: ${escapeHTML(order.voidedByEmail || order.voidedByUid || "Unknown")}
           </div>
         ` : ""}
       </div>
@@ -6454,10 +6747,10 @@ historyEl.innerHTML = `
           style="width:100%;padding:5px 2px;font-size:10px">
           REPRINT
         </button>
-        ${status !== "VOID" ? `
+        ${status !== "VOID" && String(currentUserRole || "").toLowerCase() === "owner" ? `
           <button
             class="secondary"
-            data-void="${orderDoc.id}"
+            data-void="${escapeHTML(orderDoc.id)}"
             style="width:100%;padding:5px 2px;font-size:10px">
             VOID
           </button>
@@ -6507,7 +6800,10 @@ historyEl.innerHTML = `
             doc(db, "orders", button.dataset.void),
             {
               status: "VOID",
-              voidReason: reason.trim()
+              voidReason: reason.trim(),
+              voidedAt: serverTimestamp(),
+              voidedByUid: auth.currentUser?.uid || "",
+              voidedByEmail: auth.currentUser?.email || ""
             }
           );
 
@@ -6630,74 +6926,43 @@ function startOrderHistoryListener(){
   );
 }
   
-function getDailyIncentive(date, sales){
+function getDailyIncentiveAmount(date, sales){
   const day = new Date(date + "T12:00:00").getDay();
+  if(sales >= 25000) return 1000;
+  if(sales >= 20000) return 500;
+  if(sales >= 15000) return 300;
+  if(sales >= 10000) return (day >= 1 && day <= 4) ? 200 : 100;
+  return 0;
+}
 
-  if(sales >= 20000){
-    return "DOUBLE PAY";
-  }
-
-  if(sales >= 15000){
-    return "₱300 INCENTIVE";
-  }
-
-  if(sales >= 10000){
-    return (day >= 1 && day <= 4)
-      ? "₱200 INCENTIVE"
-      : "₱100 INCENTIVE";
-  }
-
-  return "NO INCENTIVE";
+function getDailyIncentive(date, sales){
+  const amount = getDailyIncentiveAmount(date, sales);
+  return amount ? `₱${amount.toLocaleString("en-PH")} INCENTIVE` : "NO INCENTIVE";
 }
 
 function getDailyIncentiveInfo(date, sales){
-  const day = new Date(date + "T12:00:00").getDay();
-
-  const firstReward = (day >= 1 && day <= 4) ? 200 : 100;
-
+  const firstReward = getDailyIncentiveAmount(date, 10000);
   let target = 10000;
-  let earned = 0;
+  let earned = "";
   let nextTarget = 10000;
-  let nextReward = firstReward;
+  let nextReward = `₱${firstReward}`;
 
-  if(sales >= 20000){
-    return {
-      earned: "DOUBLE PAY",
-      target: 20000,
-      progress: 100,
-      next: "TOP INCENTIVE REACHED!"
-    };
+  if(sales >= 25000){
+    return {earned:"₱1,000 INCENTIVE EARNED",target:25000,progress:100,next:"TOP INCENTIVE REACHED!"};
   }
-
-  if(sales >= 15000){
+  if(sales >= 20000){
+    earned = "₱500 INCENTIVE EARNED";
+    target = 25000; nextTarget = 25000; nextReward = "₱1,000";
+  } else if(sales >= 15000){
     earned = "₱300 INCENTIVE EARNED";
-    target = 20000;
-    nextTarget = 20000;
-    nextReward = "DOUBLE PAY";
+    target = 20000; nextTarget = 20000; nextReward = "₱500";
   } else if(sales >= 10000){
     earned = `₱${firstReward} INCENTIVE EARNED`;
-    target = 15000;
-    nextTarget = 15000;
-    nextReward = "₱300";
-  } else {
-    target = 10000;
-    nextTarget = 10000;
-    nextReward = `₱${firstReward}`;
+    target = 15000; nextTarget = 15000; nextReward = "₱300";
   }
-
   const progress = Math.min(100, (sales / target) * 100);
   const remaining = Math.max(0, nextTarget - sales);
-
-  return {
-    earned,
-    target,
-    progress,
-    remaining,
-    nextReward,
-    next: remaining > 0
-      ? `₱${remaining.toLocaleString("en-PH")} MORE TO UNLOCK INCENTIVES!`
-      : "NEXT INCENTIVE UNLOCKED!"
-  };
+  return {earned,target,progress,remaining,nextReward,next:remaining>0?`₱${remaining.toLocaleString("en-PH")} MORE TO UNLOCK INCENTIVES!`:"NEXT INCENTIVE UNLOCKED!"};
 }
 
 let salesAmountsVisible = false;
@@ -6815,7 +7080,6 @@ function refreshDashboardOrderData(){
 
   loadDashboardBusinessPerformance();
   loadDashboardMonthlyComparison();
-  loadDashboardRankings();
   loadDashboardOrdersChart();
   loadDashboardPerformanceChart();
 
@@ -6829,7 +7093,7 @@ function startDashboardRealtime(){
   }
 
   dashboardOrdersUnsubscribe = onSnapshot(
-    collection(db, "orders"),
+    query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(100)),
 
     () => {
       refreshDashboardOrderData();
@@ -6855,6 +7119,8 @@ async function loadDashboardRankings(){
 
   try{
 
+    // All-time product/customer rankings are loaded only when the owner opens
+    // the dashboard, not on every sale or real-time order update.
     const ordersSnapshot = await getDocs(collection(db, "orders"));
 
 const allOrders = ordersSnapshot.docs
@@ -7050,7 +7316,7 @@ const recentOrders = [...allOrders]
       <td style="${cellStyle};color:#D6AD55;font-weight:700">${index+1}</td>
       <td style="${cellStyle}">${escapeHTML(order.customerName || "Walk-in")}</td>
       <td style="${cellStyle};white-space:normal;overflow-wrap:anywhere">${escapeHTML((order.items || []).map(item => item.name).join(", ") || "—")}</td>
-      <td style="${cellStyle};text-align:right;white-space:nowrap">${formatAmount(order.total)}</td>
+      <td style="${cellStyle};text-align:right;white-space:nowrap">${formatAmount(getOrderSalesTotal(order))}</td>
       <td style="${cellStyle};text-align:right;white-space:nowrap">${formatTime(order)}</td>
       <td style="${cellStyle};text-align:center;font-weight:700;color:${String(order.status || "COMPLETED").toUpperCase() === "VOID" ? "#E57373" : "#81C784"}">${escapeHTML(order.status || "COMPLETED")}</td>
     </tr>
@@ -7196,7 +7462,7 @@ async function loadDashboardPerformanceChart(){
         String(order.status || "").toUpperCase() === "COMPLETED" &&
         dailySales[order.orderDate] !== undefined
       ){
-        dailySales[order.orderDate] += Number(order.total) || 0;
+        dailySales[order.orderDate] += getOrderSalesTotal(order);
       }
 
     });
@@ -7258,15 +7524,7 @@ async function loadDashboardPerformanceChart(){
 
       const day = new Date(date + "T12:00:00").getDay();
 
-      let incentiveExpense = 0;
-
-      if(totalSales >= 20000){
-        incentiveExpense = workingStaff.length * 500;
-      }else if(totalSales >= 15000){
-        incentiveExpense = 300;
-      }else if(totalSales >= 10000){
-        incentiveExpense = (day >= 1 && day <= 4) ? 200 : 100;
-      }
+      const incentiveExpense = workingStaff.length * getDailyIncentiveAmount(date, totalSales);
 
       const rentExpense = 3000;
       const packagingExpense = totalSales * 0.50;
@@ -7460,7 +7718,7 @@ async function loadDashboardMonthlyComparison(){
     orders.forEach(o=>{
       const date=String(o.orderDate||"");
       if(!date) return;
-      salesByDate[date]=(salesByDate[date]||0)+(Number(o.total)||0);
+      salesByDate[date]=(salesByDate[date]||0)+getOrderSalesTotal(o);
     });
     const staffCostByDate = {};
     const staffCountByDate = {};
@@ -7491,10 +7749,7 @@ async function loadDashboardMonthlyComparison(){
         const dailySales=Number(salesByDate[date])||0;
         const staffCount=Number(staffCountByDate[date])||0;
         payroll+=Number(staffCostByDate[date])||0;
-        const weekday=new Date(date+"T12:00:00").getDay();
-        if(dailySales>=20000) incentives+=staffCount*500;
-        else if(dailySales>=15000) incentives+=300;
-        else if(dailySales>=10000) incentives+=(weekday>=1&&weekday<=4)?200:100;
+        incentives += staffCount * getDailyIncentiveAmount(date, dailySales);
       }
       const rent=daysToCount*3000;
       const packaging=sales*0.50;
@@ -7592,7 +7847,7 @@ async function loadDashboardBusinessPerformance(){
       );
 
     const totalSales = completedOrders.reduce(
-      (sum, order) => sum + (Number(order.total) || 0),
+      (sum, order) => sum + getOrderSalesTotal(order),
       0
     );
 
@@ -7640,15 +7895,7 @@ async function loadDashboardBusinessPerformance(){
     // DAILY INCENTIVE EXPENSE
     const day = new Date(today + "T12:00:00").getDay();
 
-    let incentiveExpense = 0;
-
-    if(totalSales >= 20000){
-      incentiveExpense = workingStaff.length * 500;
-    }else if(totalSales >= 15000){
-      incentiveExpense = 300;
-    }else if(totalSales >= 10000){
-      incentiveExpense = (day >= 1 && day <= 4) ? 200 : 100;
-    }
+    const incentiveExpense = workingStaff.length * getDailyIncentiveAmount(today, totalSales);
 
     // OTHER BUSINESS EXPENSES
     const rentExpense = 3000;
@@ -7767,7 +8014,11 @@ async function loadDashboardPayroll(){
 
       getDoc(doc(db, "schedules", weekStart)),
 
-      getDocs(collection(db, "orders"))
+      getDocs(query(
+        collection(db, "orders"),
+        where("orderDate", ">=", weekStart),
+        where("orderDate", "<=", today)
+      ))
 
     ]);
 
@@ -7811,7 +8062,7 @@ async function loadDashboardPayroll(){
       ){
 
         const date = order.orderDate;
-        const amount = Number(order.total) || 0;
+        const amount = getOrderSalesTotal(order);
 
         completedSalesByDate[date] =
           (completedSalesByDate[date] || 0) + amount;
@@ -7867,17 +8118,7 @@ async function loadDashboardPayroll(){
         const late = Number(attendance.lateDeduction) || 0;
 
         // INCENTIVE PER EMPLOYEE WHO WORKED
-        let incentive = 0;
-
-        if(sales >= 25000){
-          incentive = 1000;
-        }else if(sales >= 20000){
-          incentive = 500;
-        }else if(sales >= 15000){
-          incentive = 300;
-        }else if(sales >= 10000){
-          incentive = isMondayToThursday ? 200 : 100;
-        }
+        const incentive = getDailyIncentiveAmount(date, sales);
 
         const employeeNetPay = Math.max(
           0,
@@ -7998,17 +8239,7 @@ const weeklyStaffBreakdown = staff.map(employee => {
 
     const day = new Date(date + "T12:00:00").getDay();
 
-    let incentive = 0;
-
-    if(result.sales >= 25000){
-      incentive = 1000;
-    }else if(result.sales >= 20000){
-      incentive = 500;
-    }else if(result.sales >= 15000){
-      incentive = 300;
-    }else if(result.sales >= 10000){
-      incentive = (day >= 1 && day <= 4) ? 200 : 100;
-    }
+    const incentive = getDailyIncentiveAmount(date, result.sales);
 
     const attendance = attendanceMap[`${employee.id}_${date}`] || {};
     const late = Number(attendance.lateDeduction) || 0;
@@ -8373,7 +8604,7 @@ async function loadDashboardPayslips(){
       ){
 
         const orderDate = order.orderDate;
-        const orderTotal = Number(order.total) || 0;
+        const orderTotal = getOrderSalesTotal(order);
 
         completedSalesByDate[orderDate] =
           (completedSalesByDate[orderDate] || 0) + orderTotal;
@@ -8455,21 +8686,7 @@ async function loadDashboardPayslips(){
             new Date(date + "T12:00:00").getDay();
 
           // CALCULATE INDIVIDUAL STAFF INCENTIVE
-          if(dailySales >= 20000){
-
-            incentivePay += 500;
-
-          }else if(dailySales >= 15000){
-
-            incentivePay += 300;
-
-          }else if(dailySales >= 10000){
-
-            incentivePay += (
-              dayOfWeek >= 1 && dayOfWeek <= 4
-            ) ? 200 : 100;
-
-          }
+          incentivePay += getDailyIncentiveAmount(date, dailySales);
 
         }
 
@@ -8878,295 +9095,6 @@ async function loadDashboardPayslips(){
                 }
               }
 
-              #unliUpgradeModal.hidden {
-  display: none !important;
-}
-
-#unliUpgradeModal:not(.hidden) {
-  display: flex !important;
-}
-#unliUpgradeModal [data-upgrade-payment] {
-  margin-top: 22px;
-}
-
-#unliUpgradeModal > div {
-  overflow: visible;
-}
-
-/* ORDER HISTORY - COMPACT TABLET LANDSCAPE */
-#orderHistory .order-list-card {
-  display: grid !important;
-  grid-template-columns: 11% 11% 13% 45% 20% !important;
-  align-items: start;
-  min-height: 0;
-  padding: 8px 5px;
-  margin-bottom: 0;
-  border-radius: 0;
-  gap: 4px;
-}
-
-#orderHistory .order-list-card > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  grid-column: auto !important;
-}
-
-/* FORCE ORDER HISTORY INTO FIVE HORIZONTAL COLUMNS */
-#orderHistory .order-list-card {
-  display: grid !important;
-  grid-template-columns: 110px 110px 130px minmax(300px, 1fr) 110px !important;
-  align-items: start !important;
-  column-gap: 8px !important;
-  min-height: 0 !important;
-  height: auto !important;
-}
-
-#orderHistory .order-list-card > div:nth-child(1) {
-  grid-column: 1 !important;
-}
-
-#orderHistory .order-list-card > div:nth-child(2) {
-  grid-column: 2 !important;
-}
-
-#orderHistory .order-list-card > div:nth-child(3) {
-  grid-column: 3 !important;
-}
-
-#orderHistory .order-list-card > div:nth-child(4) {
-  grid-column: 4 !important;
-}
-
-#orderHistory .order-list-card > div:nth-child(5) {
-  grid-column: 5 !important;
-}
-
-#orderHistory .order-list-card > div:last-child button {
-  width: 100% !important;
-  margin: 0 0 5px !important;
-}
-
-/* MODERN FLAVOR QUANTITY BUTTONS */
-#flavorOptions .flavor-quantity-controls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  margin-top: 6px;
-}
-
-#flavorOptions .flavor-quantity-controls button {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  border: 1px solid #d6a43b;
-  border-radius: 10px;
-  background: #252525;
-  color: #e7ad3e;
-  font-size: 22px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-#flavorOptions .flavor-quantity-controls .flavor-plus {
-  background: #e7ad3e;
-  color: #171717;
-  border-color: #e7ad3e;
-}
-
-#flavorOptions .flavor-quantity-controls button:active {
-  transform: scale(0.90);
-}
-
-#flavorOptions .flavor-quantity-controls button:hover {
-  filter: brightness(1.15);
-}
-
-#flavorOptions .flavor-quantity {
-  min-width: 24px;
-  text-align: center;
-  color: #ffffff;
-  font-size: 17px;
-  font-weight: 900;
-}
-
-/* CLEAN FLAVOR SELECTION - NO CHECKBOX TICKS */
-#flavorOptions .flavor-option {
-  position: relative;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-#flavorOptions .flavor-option input[type="checkbox"] {
-  position: absolute !important;
-  opacity: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  pointer-events: none;
-}
-
-#flavorOptions .flavor-option.selected {
-  border: 1px solid #e7ad3e !important;
-  background: #3a3020 !important;
-  color: #f5bd4f !important;
-  box-shadow: 0 0 8px rgba(231, 173, 62, 0.18);
-}
-
-#flavorOptions .flavor-option:has(input:checked) span {
-  color: #f5bd4f;
-  font-weight: 900;
-}
-
-#flavorOptions input[type="checkbox"][name="wingFlavor"] {
-  position: absolute !important;
-  opacity: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-#flavorOptions input[type="checkbox"][name="wingFlavor"] {
-  position: absolute !important;
-  opacity: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-/* GOLD HIGHLIGHT FOR SELECTED FLAVORS */
-#flavorOptions .flavor-option.selected {
-  background: #3a3020 !important;
-  border: 2px solid #e7ad3e !important;
-  color: #f5bd4f !important;
-  box-shadow: 0 0 10px rgba(231, 173, 62, 0.5) !important;
-}
-/* Your existing CSS above */
-/* ORDER HISTORY AND REPORT ALIGNMENT */
-#historyPage,
-#reportPage {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-#historyPage > .panel,
-#reportPage > .panel {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 18px;
-  box-sizing: border-box;
-}
-
-/* ORDER HISTORY BUTTON */
-#orderHistoryBtn {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-#historyPage {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-#historyPage > .panel {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-/* DASHBOARD USES THE SAME RIGHT CONTENT COLUMN AS EVERY OTHER PAGE */
-#dashboardPage{
-  position:static !important;
-  width:auto !important;
-  max-width:none !important;
-  min-width:0 !important;
-  margin:0 !important;
-}
-
-#dashboardPage > .panel{
-  width:100%;
-  box-sizing:border-box;
-}
-
-</style>
-
-          
-<style id="inventory-two-column-layout-final">
-/* Inventory page must occupy the right content column beside the permanent POS sidebar. */
-@media screen and (min-width: 601px) {
-  #app:not(.hidden) {
-    display: grid !important;
-    grid-template-columns: 218px minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    align-items: start !important;
-    column-gap: 16px !important;
-    row-gap: 0 !important;
-  }
-  #app:not(.hidden) > .terminal-nav {
-    display: flex !important;
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    width: 218px !important;
-    min-width: 218px !important;
-    max-width: 218px !important;
-    align-self: start !important;
-  }
-  #app:not(.hidden) > #inventoryPage:not(.hidden) {
-    display: block !important;
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    margin: 0 !important;
-    justify-self: stretch !important;
-    align-self: start !important;
-  }
-  #inventoryPage .inv-shell {
-    width: 100% !important;
-    max-width: none !important;
-    box-sizing: border-box !important;
-  }
-}
-@media screen and (min-width: 601px) and (max-width: 850px) {
-  #app:not(.hidden) { grid-template-columns: 66px minmax(0, 1fr) !important; }
-  #app:not(.hidden) > .terminal-nav { width: 66px !important; min-width: 66px !important; max-width: 66px !important; }
-}
-@media screen and (max-width: 600px) {
-  #app:not(.hidden) {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
-    row-gap: 8px !important;
-  }
-  #app:not(.hidden) > .terminal-nav {
-    display: flex !important; grid-column: 1 !important; grid-row: 1 !important;
-    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
-  }
-  #app:not(.hidden) > #inventoryPage:not(.hidden) {
-    display: block !important; grid-column: 1 !important; grid-row: 2 !important;
-    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
-    margin: 0 !important;
-  }
-}
-/* Crisp stock-box icon in the sidebar */
-#inventoryBtn svg { display: block !important; width: 21px !important; height: 21px !important; flex: 0 0 21px !important; stroke: currentColor !important; fill: none !important; }
 </style>
 
 </head>
@@ -10172,13 +10100,13 @@ function loadTodayAttendance(){
               ${records.map(record => `
                 <tr style="border-bottom:1px solid #ddd">
                   <td style="padding:10px 5px;text-align:left;font-weight:bold">
-                    ${record.employeeName || "Unknown"}
+                    ${escapeHTML(record.employeeName || "Unknown")}
                   </td>
                   <td style="padding:10px 5px;text-align:center">
-                    ${record.timeIn || "—"}
+                    ${escapeHTML(record.timeIn || "—")}
                   </td>
                   <td style="padding:10px 5px;text-align:center">
-                    ${record.timeOut || "—"}
+                    ${escapeHTML(record.timeOut || "—")}
                   </td>
                   <td style="
                     padding:10px 5px;
@@ -10837,42 +10765,45 @@ const voidOrders = reportOrders.filter(order =>
 
 const paymentTotals = completedOrders.reduce((totals, order) => {
   const method = order.paymentMethod || "";
+  const orderTotal = Number(order.total) || 0;
 
-  if (order.firstPaymentMethod && order.secondPaymentMethod) {
-    const payments = [
-      [order.firstPaymentMethod, order.firstPaymentAmount],
-      [order.secondPaymentMethod, order.secondPaymentAmount]
+  if(order.firstPaymentMethod && order.secondPaymentMethod){
+    const splitPayments = [
+      [order.firstPaymentMethod, Number(order.firstPaymentAmount) || 0],
+      [order.secondPaymentMethod, Number(order.secondPaymentAmount) || 0]
     ];
-
-    payments.forEach(([paymentMethod, amount]) => {
-      const received = Number(amount) || 0;
-
-      if (paymentMethod === "CASH") totals.cash += received;
-      if (paymentMethod === "GCASH") totals.gcash += received;
-      if (paymentMethod === "PAYMAYA") totals.paymaya += received;
+    let remainingChange = Math.max(0, Number(order.change) || 0);
+    splitPayments.forEach(([paymentMethod, tendered]) => {
+      const recognized = paymentMethod === "CASH"
+        ? Math.max(0, tendered - Math.min(tendered, remainingChange))
+        : tendered;
+      if(paymentMethod === "CASH") remainingChange = Math.max(0, remainingChange - tendered);
+      if(paymentMethod === "CASH") totals.cash += recognized;
+      if(paymentMethod === "GCASH") totals.gcash += recognized;
+      if(paymentMethod === "PAYMAYA") totals.paymaya += recognized;
     });
-
-  } else if (method === "CASH") {
-    totals.cash += Number(order.cashReceived) || 0;
-  } else if (method === "GCASH") {
-    totals.gcash += Number(order.total) || 0;
-  } else if (method === "PAYMAYA") {
-    totals.paymaya += Number(order.total) || 0;
+  } else if(method === "CASH") {
+    // Record the sale amount, not the larger amount handed over by the customer.
+    totals.cash += orderTotal;
+  } else if(method === "GCASH") {
+    totals.gcash += orderTotal;
+  } else if(method === "PAYMAYA") {
+    totals.paymaya += orderTotal;
   }
 
+  const upgradeAmount = Number(order.upgradeAmount) || 0;
+  if(order.upgradePaymentMethod === "CASH") totals.cash += upgradeAmount;
+  if(order.upgradePaymentMethod === "GCASH") totals.gcash += upgradeAmount;
+  if(order.upgradePaymentMethod === "PAYMAYA") totals.paymaya += upgradeAmount;
   return totals;
-}, {
-  cash: 0,
-  gcash: 0,
-  paymaya: 0
-});
+}, {cash:0,gcash:0,paymaya:0});
 
 document.getElementById("summaryCash").textContent = peso(paymentTotals.cash);
 document.getElementById("summaryGCash").textContent = peso(paymentTotals.gcash);
 document.getElementById("summaryPayMaya").textContent = peso(paymentTotals.paymaya);
    
 const netSales = completedOrders.reduce(
-  (sum, order) => sum + (Number(order.total) || 0),
+  (sum, order) => sum + getOrderSalesTotal(order),
   0
 );
 
@@ -11073,7 +11004,7 @@ async function exportDailyReport(){
 
     const sumSales = list => list
       .filter(isCompleted)
-      .reduce((sum,order) => sum+(Number(order.total)||0),0);
+      .reduce((sum,order) => sum+getOrderSalesTotal(order),0);
 
     const dailySales = sumSales(dailyOrders);
     const weeklySales = sumSales(weeklyOrders);
@@ -11092,13 +11023,17 @@ async function exportDailyReport(){
 
       if(order.firstPaymentMethod && order.secondPaymentMethod){
 
-        [
-          [order.firstPaymentMethod,order.firstPaymentAmount],
-          [order.secondPaymentMethod,order.secondPaymentAmount]
-        ].forEach(([method,amount]) => {
-          if(paymentTotals[method] !== undefined){
-            paymentTotals[method] += Number(amount)||0;
-          }
+        const splitPayments = [
+          [order.firstPaymentMethod, Number(order.firstPaymentAmount)||0],
+          [order.secondPaymentMethod, Number(order.secondPaymentAmount)||0]
+        ];
+        let remainingChange = Math.max(0, Number(order.change)||0);
+        splitPayments.forEach(([method,amount]) => {
+          const recognized = method === "CASH"
+            ? Math.max(0, amount - Math.min(amount, remainingChange))
+            : amount;
+          if(method === "CASH") remainingChange = Math.max(0, remainingChange - amount);
+          if(paymentTotals[method] !== undefined) paymentTotals[method] += recognized;
         });
 
       }else{
@@ -11108,6 +11043,10 @@ async function exportDailyReport(){
         if(paymentTotals[method] !== undefined){
           paymentTotals[method] += Number(order.total)||0;
         }
+      }
+      const upgradeMethod = order.upgradePaymentMethod || "";
+      if(paymentTotals[upgradeMethod] !== undefined){
+        paymentTotals[upgradeMethod] += Number(order.upgradeAmount) || 0;
       }
     });
 
@@ -11719,7 +11658,7 @@ const dailyFlavorRanking = getFlavorRankings(dailyOrders);
 
       if(!isNaN(date.getTime())){
         const hour = date.getHours();
-        hourlySales[hour] += Number(order.total)||0;
+        hourlySales[hour] += getOrderSalesTotal(order);
       }
     });
 
@@ -11996,7 +11935,8 @@ function buildReceiptHtml(order){
     ${itemRows}
     <div class="summary-row"><span>Subtotal</span><span>${peso(Number(order.subtotal) || 0)}</span></div>
     <div class="summary-row"><span>Discount</span><span>${peso(Number(order.discountAmount) || 0)}</span></div>
-    <div class="total-row"><span>TOTAL</span><span>${peso(Number(order.total) || 0)}</span></div>
+    ${Number(order.upgradeAmount) > 0 ? `<div class="summary-row"><span>UNLI upgrade</span><span>${peso(order.upgradeAmount)}</span></div>` : ""}
+    <div class="total-row"><span>TOTAL</span><span>${peso(getOrderSalesTotal(order))}</span></div>
     <div class="payment-line">${paymentLine}</div>
   </main>
   <script>
@@ -12117,7 +12057,16 @@ async function dwSyncOfflineSales(){
         const existing = await transaction.get(orderRef);
         if(existing.exists()) return;
         const counterSnap = await transaction.get(counterRef);
-        const nextNumber = (counterSnap.exists() ? Number(counterSnap.data().lastOrderNumber)||0 : 0) + 1;
+        let currentCounterNumber = counterSnap.exists() ? Number(counterSnap.data().lastOrderNumber)||0 : 0;
+        if(!counterSnap.exists() || Number(counterSnap.data().sequenceVersion || 0) < 2){
+          const legacyOrders = await transaction.get(query(
+            collection(db,"orders"), where("orderDate","==",queuedSale.orderDate)
+          ));
+          legacyOrders.forEach(existingOrder => {
+            currentCounterNumber = Math.max(currentCounterNumber, Number(existingOrder.data().orderNumber)||0);
+          });
+        }
+        const nextNumber = currentCounterNumber + 1;
         const saleToSync = {
           ...queuedSale.sale,
           orderNumber: nextNumber,
@@ -12128,7 +12077,7 @@ async function dwSyncOfflineSales(){
           syncedFromOffline: true,
           offlineSavedAt: new Date(queuedSale.savedAt || Date.now()).toISOString()
         };
-        transaction.set(counterRef,{date:queuedSale.orderDate,lastOrderNumber:nextNumber,updatedAt:serverTimestamp()},{merge:true});
+        transaction.set(counterRef,{date:queuedSale.orderDate,lastOrderNumber:nextNumber,sequenceVersion:2,updatedAt:serverTimestamp()},{merge:true});
         transaction.set(orderRef,saleToSync);
       });
       await dwDeleteOfflineSale(queuedSale.id);
@@ -12279,31 +12228,6 @@ async function saveSale(){
       return;
     }
 
-    // Read the counter before querying the day's orders. This lets the
-    // transaction detect another checkout that commits while this order saves.
-    const counterBeforeQuery = await getDoc(counterRef);
-    const counterNumberBeforeQuery = counterBeforeQuery.exists()
-      ? (Number(counterBeforeQuery.data().lastOrderNumber) || 0)
-      : 0;
-
-    const dayOrdersSnapshot = await getDocs(query(
-      collection(db,"orders"),
-      where("orderDate","==",today)
-    ));
-
-    // VOID orders are excluded from the completed-order sequence.
-    const completedDayOrders = dayOrdersSnapshot.docs
-      .filter(orderDoc => String(orderDoc.data().status || "COMPLETED").toUpperCase() !== "VOID")
-      .sort((a,b)=>{
-        const aTime = a.data().createdAt?.toMillis?.() || a.data().orderTime?.toMillis?.() || 0;
-        const bTime = b.data().createdAt?.toMillis?.() || b.data().orderTime?.toMillis?.() || 0;
-        return aTime - bTime || a.id.localeCompare(b.id);
-      });
-
-    if(completedDayOrders.length > 450){
-      throw new Error("There are too many orders for this date to safely reconcile numbering.");
-    }
-
 const sale = {
   orderDate: today,
   status: "COMPLETED",
@@ -12365,42 +12289,31 @@ customNotes: item.customNotes || ""
 
     const orderNumber = await runTransaction(db, async (transaction)=>{
       const counterSnap = await transaction.get(counterRef);
-      const currentCounterNumber = counterSnap.exists()
+      let currentCounterNumber = counterSnap.exists()
         ? (Number(counterSnap.data().lastOrderNumber) || 0)
         : 0;
 
-      // If another checkout committed after our initial counter read, continue
-      // from its number. Otherwise rebuild the sequence from actual non-VOID
-      // orders for this date, correcting stale counter values such as 9 -> 1.
-      const concurrentCheckoutDetected = currentCounterNumber !== counterNumberBeforeQuery;
-      const nextNumber = concurrentCheckoutDetected
-        ? currentCounterNumber + 1
-        : completedDayOrders.length + 1;
-
-      // Repair existing non-VOID orders in chronological order so a date with
-      // one completed order displays #1 even if its old counter was incorrect.
-      const existingSnapshots = [];
-      for(const existingOrder of completedDayOrders){
-        existingSnapshots.push(await transaction.get(existingOrder.ref));
+      // Legacy recovery only: if a counter is missing, inspect that date once
+      // and seed it from the highest existing number. Existing orders are never
+      // rewritten, so receipts and kitchen cards keep their original numbers.
+      if(!counterSnap.exists() || Number(counterSnap.data().sequenceVersion || 0) < 2){
+        const legacyOrders = await transaction.get(query(
+          collection(db,"orders"), where("orderDate","==",today)
+        ));
+        legacyOrders.forEach(existing => {
+          const data = existing.data();
+          currentCounterNumber = Math.max(currentCounterNumber, Number(data.orderNumber) || 0);
+        });
       }
 
-      existingSnapshots.forEach((existingSnap,index)=>{
-        if(existingSnap.exists()){
-          transaction.set(existingSnap.ref,{orderNumber:index + 1},{merge:true});
-        }
-      });
-
+      const nextNumber = currentCounterNumber + 1;
       transaction.set(counterRef,{
         date: today,
         lastOrderNumber: nextNumber,
+        sequenceVersion: 2,
         updatedAt: serverTimestamp()
-      });
-
-      transaction.set(pendingSaleRef,{
-        ...sale,
-        orderNumber: nextNumber
-      });
-
+      },{merge:true});
+      transaction.set(pendingSaleRef,{...sale,orderNumber:nextNumber});
       return nextNumber;
     });
 
@@ -13854,6 +13767,8 @@ document.getElementById("dashboardPage").classList.remove("hidden");
 document.getElementById("app").classList.remove("sales-nav-compact");
 window.scrollTo(0, 0);
 loadDashboardPayroll();
+// These all-time rankings load once when the owner opens the dashboard.
+loadDashboardRankings();
 // Load payslips as the dashboard opens so the loading state is tied to the visible page.
 await loadDashboardPayslips();
 startDashboardRealtime();
@@ -14894,8 +14809,8 @@ document.getElementById("loadChecklistDateBtn").addEventListener("click",()=>{
   dwChecklistMessage("Loading saved checklist for "+picker.value+"...");
 });
 document.getElementById("dailyChecklistDatePicker").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();document.getElementById("loadChecklistDateBtn").click();}});
-document.getElementById("backToDailyChecklistBtn").addEventListener("click",dwOpenDailyChecklist);
-document.getElementById("cancelChecklistPrepBtn").addEventListener("click",dwOpenDailyChecklist);
+document.getElementById("backToDailyChecklistBtn").addEventListener("click",()=>dwOpenDailyChecklist());
+document.getElementById("cancelChecklistPrepBtn").addEventListener("click",()=>dwOpenDailyChecklist());
 document.getElementById("addAdditionalTaskBtn").addEventListener("click",dwAddExtraTask);
 document.getElementById("additionalTaskInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();dwAddExtraTask();}});
 document.getElementById("addToBuyItemBtn").addEventListener("click",dwAddBuyItem);
@@ -14905,7 +14820,7 @@ document.getElementById("closeRecipePopupBtn").addEventListener("click",dwCloseR
 document.getElementById("recipePopup").addEventListener("click",e=>{if(e.target.id==="recipePopup")dwCloseRecipe();});
 document.getElementById("openChecklistFromReminderBtn").addEventListener("click",()=>{dwHideClosingReminder(true);dwOpenPrepPage();});
 document.getElementById("dismissClosingReminderBtn").addEventListener("click",()=>dwHideClosingReminder(true));
-document.getElementById("dailyChecklistNavBtn").addEventListener("click",dwOpenDailyChecklist);
+document.getElementById("dailyChecklistNavBtn").addEventListener("click",()=>dwOpenDailyChecklist());
 
 </script>
 
