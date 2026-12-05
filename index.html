@@ -6666,7 +6666,10 @@ if (paymentMethod === "CASH") {
   document.getElementById("remainingBalance").textContent =
     peso(Math.max(0, total - totalReceived));
 
-  change = Math.max(0, totalReceived - total);
+  const splitCashAmount = splitPaymentMethods.includes("CASH")
+    ? (splitPaymentMethods[0] === "CASH" ? firstAmount : secondAmount)
+    : 0;
+  change = Math.min(splitCashAmount, Math.max(0, totalReceived - total));
 }
 
 document.getElementById("change").textContent = peso(change);
@@ -12228,31 +12231,50 @@ async function saveSale(){
     const firstPaymentMethod = splitPaymentMethods[0] || "";
     const secondPaymentMethod = splitPaymentMethods[1] || "";
 
-    const firstPaymentAmount = splitPaymentMethods.length === 2
-      ? Number(document.getElementById("firstPaymentAmount").value) || 0
-      : 0;
+    const firstAmountRaw = document.getElementById("firstPaymentAmount").value;
+    const secondAmountRaw = document.getElementById("secondPaymentAmount").value;
+    const cashAmountRaw = document.getElementById("cashReceived").value;
+    const isSplitPayment = splitPaymentMethods.length === 2;
 
-    const secondPaymentAmount = splitPaymentMethods.length === 2
-      ? Number(document.getElementById("secondPaymentAmount").value) || 0
-      : 0;
+    const firstPaymentAmount = isSplitPayment ? Number(firstAmountRaw) : 0;
+    const secondPaymentAmount = isSplitPayment ? Number(secondAmountRaw) : 0;
 
-    const totalPaymentReceived = splitPaymentMethods.length === 2
+    if(isSplitPayment){
+      if(!Number.isFinite(firstPaymentAmount) || !Number.isFinite(secondPaymentAmount) ||
+         firstAmountRaw.trim() === "" || secondAmountRaw.trim() === "" ||
+         firstPaymentAmount < 0 || secondPaymentAmount < 0){
+        throw new Error("INVALID_SPLIT_PAYMENT");
+      }
+      if(firstPaymentAmount + secondPaymentAmount < total){
+        throw new Error("INSUFFICIENT_SPLIT_PAYMENT");
+      }
+    }
+
+    const enteredCash = cashAmountRaw.trim() === "" ? 0 : Number(cashAmountRaw);
+    if(!isSplitPayment && paymentMethod === "CASH" &&
+       (!Number.isFinite(enteredCash) || enteredCash < total)){
+      throw new Error("INVALID_CASH_PAYMENT");
+    }
+
+    const totalPaymentReceived = isSplitPayment
       ? firstPaymentAmount + secondPaymentAmount
-      : paymentMethod === "CASH"
-        ? Number(document.getElementById("cashReceived").value) || 0
-        : 0;
+      : paymentMethod === "CASH" ? enteredCash : 0;
 
-    const cashReceived = paymentMethod === "CASH"
-      ? totalPaymentReceived
-      : splitPaymentMethods.includes("CASH")
-        ? (firstPaymentMethod === "CASH"
-            ? firstPaymentAmount
-            : secondPaymentAmount)
-        : 0;
-    const onlinePaymentReceived = splitPaymentMethods.length === 2
+    const cashReceived = isSplitPayment
+      ? (splitPaymentMethods.includes("CASH")
+          ? (firstPaymentMethod === "CASH" ? firstPaymentAmount : secondPaymentAmount)
+          : 0)
+      : paymentMethod === "CASH" ? enteredCash : 0;
+    if(isSplitPayment && totalPaymentReceived - total > cashReceived){
+      throw new Error("SPLIT_CHANGE_EXCEEDS_CASH");
+    }
+    const onlinePaymentReceived = isSplitPayment
       ? totalPaymentReceived - cashReceived
       : 0;
-    const change = Math.max(0, totalPaymentReceived - total);
+    // Change can only be returned from physical cash, never from GCash/PayMaya.
+    const change = isSplitPayment
+      ? Math.min(cashReceived, Math.max(0, totalPaymentReceived - total))
+      : paymentMethod === "CASH" ? Math.max(0, cashReceived - total) : 0;
 
     if(manualOrderMode){
       if(String(currentUserRole || "").toLowerCase() !== "owner"){
@@ -12433,8 +12455,16 @@ customNotes: item.customNotes || ""
   }catch(error){
     console.error("Sale saving error:",error);
 
+    const paymentErrorMessages = {
+      INVALID_SPLIT_PAYMENT: "Enter valid non-negative amounts for both payment methods.",
+      INSUFFICIENT_SPLIT_PAYMENT: "Insufficient payment received.",
+      SPLIT_CHANGE_EXCEEDS_CASH: "The overpayment is greater than the cash received. Adjust the split amounts.",
+      INVALID_CASH_PAYMENT: "Enter enough valid cash to cover the sale total."
+    };
     document.getElementById("checkoutMessage").innerHTML =
-      '<div class="dw-sale-error">SAVE FAILED — Unable to save sale. Please try again.</div>';
+      '<div class="dw-sale-error">' +
+      (paymentErrorMessages[error.message] || "SAVE FAILED — Unable to save sale. Please try again.") +
+      '</div>';
   }finally{
     isSavingSale = false;
   }
@@ -14138,8 +14168,11 @@ function showCheckoutSummary(){
     ? firstAmount + secondAmount
     : cashReceived;
 
+  const splitCashAmount = isSplitPayment && splitPaymentMethods.includes("CASH")
+    ? (splitPaymentMethods[0] === "CASH" ? firstAmount : secondAmount)
+    : 0;
   const change = isSplitPayment
-    ? Math.max(0, totalReceived - total)
+    ? Math.min(splitCashAmount, Math.max(0, totalReceived - total))
     : paymentMethod === "CASH"
       ? Math.max(0, cashReceived - total)
       : 0;
@@ -14393,8 +14426,13 @@ document.getElementById("checkoutBtn").onclick=()=>{
   }
 
   if(paymentMethod === "CASH"){
-    const cashReceived =
-      Number(document.getElementById("cashReceived").value) || 0;
+    const cashRaw = document.getElementById("cashReceived").value;
+    const cashReceived = Number(cashRaw);
+    if(cashRaw.trim() === "" || !Number.isFinite(cashReceived) || cashReceived < 0){
+      document.getElementById("orderMessage").textContent =
+        "Enter a valid non-negative cash amount.";
+      return;
+    }
 
     const subtotal = cart.reduce(
       (sum,item)=>sum + item.price * item.qty, 0
@@ -14429,11 +14467,18 @@ document.getElementById("checkoutBtn").onclick=()=>{
       return;
     }
 
-    const firstAmount =
-      Number(document.getElementById("firstPaymentAmount").value) || 0;
+    const firstAmountRaw = document.getElementById("firstPaymentAmount").value;
+    const secondAmountRaw = document.getElementById("secondPaymentAmount").value;
+    const firstAmount = Number(firstAmountRaw);
+    const secondAmount = Number(secondAmountRaw);
 
-    const secondAmount =
-      Number(document.getElementById("secondPaymentAmount").value) || 0;
+    if(firstAmountRaw.trim() === "" || secondAmountRaw.trim() === "" ||
+       !Number.isFinite(firstAmount) || !Number.isFinite(secondAmount) ||
+       firstAmount < 0 || secondAmount < 0){
+      document.getElementById("orderMessage").textContent =
+        "Enter valid non-negative amounts for both payment methods.";
+      return;
+    }
 
     const subtotal = cart.reduce(
       (sum,item) => sum + item.price * item.qty, 0
@@ -14458,6 +14503,14 @@ document.getElementById("checkoutBtn").onclick=()=>{
     if(firstAmount + secondAmount < total){
       document.getElementById("orderMessage").textContent =
         "Insufficient payment received.";
+      return;
+    }
+    const cashPart = splitPaymentMethods.includes("CASH")
+      ? (splitPaymentMethods[0] === "CASH" ? firstAmount : secondAmount)
+      : 0;
+    if(firstAmount + secondAmount - total > cashPart){
+      document.getElementById("orderMessage").textContent =
+        "The overpayment is greater than the cash received. Adjust the split amounts.";
       return;
     }
   }
