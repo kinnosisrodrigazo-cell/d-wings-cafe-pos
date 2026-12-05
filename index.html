@@ -3195,6 +3195,14 @@ input[type=checkbox],input[type=radio]{padding:0;box-sizing:border-box}
 #availabilitySettings .availability-item{grid-template-columns:18px minmax(0,1fr) auto!important;gap:10px!important}
 #availabilitySettings .availability-item input{width:18px!important;height:18px!important;min-width:18px!important;padding:0!important;margin:0!important;accent-color:var(--dw-accent)}
 
+/* ---- Settings window: title and UPDATE/CLOSE stay put, only the product list scrolls.
+   (The list was squeezed to fit while its content spilled out, so the button bar floated
+   over the products and scrolled away with them.) ---- */
+#settingsModal>.panel{overflow:hidden!important}
+#settingsModal>.panel>*{flex-shrink:0}
+#settingsModal #availabilitySettings{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;padding-right:4px;margin-right:-4px}
+#settingsModal>.panel>div:last-child{position:static!important;margin-top:0!important;padding:12px 0 0!important;background:none!important}
+
 /* ---- Dashboard: even spacing between sections (they touched), no card inside a card,
    equal-height bottom cards, status words don’t break ---- */
 #app #dashboardPage>:not(.dw-page-head){margin-top:0!important;margin-bottom:16px!important}
@@ -4090,6 +4098,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 }
 
 </style>
+
 
 
 
