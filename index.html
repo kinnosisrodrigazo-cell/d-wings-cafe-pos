@@ -5,6 +5,278 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#111111">
 <title>D' Wings Cafe POS</title>
+<script id="dw-theme-runtime">
+/* =====================================================================
+   LIGHT / DARK THEME RUNTIME
+   - Applies the saved theme before first paint (no dark flash).
+   - Light mode = the generated light stylesheet (style block "dw-light-theme", built
+     by tools/light-theme/build.mjs) + this script, which remaps colors that are
+     set inline or from JavaScript, and Chart.js text colors.
+   - Dark mode is the original design and is left untouched.
+   ===================================================================== */
+(function(){
+  var KEY = "dw-theme";
+  var root = document.documentElement;
+
+  function readTheme(){
+    try { return localStorage.getItem(KEY) === "light" ? "light" : "dark"; } catch(e){ return "dark"; }
+  }
+
+  /* DW-THEME-MAP:BEGIN — shared with tools/light-theme/build.mjs, keep it self-contained */
+  var DW_THEME_MAP = (function(){
+    var COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|\b(?:white|black)\b/g;
+    function clamp(x,a,b){ return Math.min(b, Math.max(a, x)); }
+    function parse(tok){
+      var t = tok.toLowerCase();
+      if (t === "white") return {r:255,g:255,b:255,a:1};
+      if (t === "black") return {r:0,g:0,b:0,a:1};
+      if (t[0] === "#"){
+        var h = t.slice(1);
+        if (h.length === 3 || h.length === 4) h = h.split("").map(function(c){ return c + c; }).join("");
+        if (h.length !== 6 && h.length !== 8) return null;
+        return {r:parseInt(h.slice(0,2),16), g:parseInt(h.slice(2,4),16), b:parseInt(h.slice(4,6),16),
+                a: h.length === 8 ? parseInt(h.slice(6,8),16)/255 : 1};
+      }
+      var m = t.match(/rgba?\(([^)]*)\)/);
+      if (!m) return null;
+      var p = m[1].split(/[\s,\/]+/).filter(Boolean);
+      if (p.length < 3) return null;
+      var n = function(v, max){ return /%$/.test(v) ? parseFloat(v) * max / 100 : parseFloat(v); };
+      return {r:n(p[0],255), g:n(p[1],255), b:n(p[2],255), a: p.length > 3 ? n(p[3],1) : 1};
+    }
+    function toHsl(c){
+      var r=c.r/255, g=c.g/255, b=c.b/255, max=Math.max(r,g,b), min=Math.min(r,g,b), l=(max+min)/2, h=0, s=0;
+      if (max !== min){
+        var d = max - min;
+        s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+        h = max === r ? (g-b)/d + (g<b?6:0) : max === g ? (b-r)/d + 2 : (r-g)/d + 4;
+        h /= 6;
+      }
+      return {h:h, s:s, l:l, a:c.a};
+    }
+    function fromHsl(x){
+      var h=x.h, s=clamp(x.s,0,1), l=clamp(x.l,0,1), r, g, b;
+      if (s === 0){ r=g=b=l; }
+      else {
+        var hue = function(p,q,t){ if(t<0)t+=1; if(t>1)t-=1; if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p; };
+        var q = l < 0.5 ? l*(1+s) : l+s-l*s, p = 2*l-q;
+        r=hue(p,q,h+1/3); g=hue(p,q,h); b=hue(p,q,h-1/3);
+      }
+      return out({r:r*255, g:g*255, b:b*255, a:x.a});
+    }
+    function out(c){
+      var R=Math.round(c.r), G=Math.round(c.g), B=Math.round(c.b), A=Math.round(clamp(c.a,0,1)*1000)/1000;
+      return A >= 1 ? "rgb(" + R + "," + G + "," + B + ")" : "rgba(" + R + "," + G + "," + B + "," + A + ")";
+    }
+    // Is this a vivid "brand / status" color (amber, red, green, blue…)?
+    function isAccent(x){ return x.s >= 0.3 && x.l >= 0.25 && x.l <= 0.85; }
+
+    // ctx: "text" | "bg" | "border" | "shadow"
+    function mapColor(tok, ctx){
+      var c = parse(tok);
+      if (!c) return tok;
+      if (c.a === 0) return tok;
+      var x = toHsl(c);
+      var light = x.l >= 0.5;
+
+      if (ctx === "shadow"){
+        if (isAccent(x)) return c.a >= 1 ? tok : out({r:c.r, g:c.g, b:c.b, a:c.a*0.45});  // solid accent edges stay; glows soften
+        return "rgba(15,23,42," + Math.round(Math.min(c.a,1)*0.16*1000)/1000 + ")";
+      }
+
+      // Translucent white overlays/borders on dark UI → translucent dark on light UI
+      if (c.a < 1 && x.s < 0.3 && x.l > 0.8){
+        return "rgba(15,23,42," + Math.round(Math.min(1, c.a*1.1)*1000)/1000 + ")";
+      }
+      // Translucent black overlays (backdrops) → lighter slate backdrop.
+      // Nearly opaque dark colors (a >= 0.85) are surfaces, handled below.
+      if (c.a < 0.85 && x.s < 0.3 && x.l < 0.2){
+        return ctx === "bg" ? "rgba(15,23,42," + Math.round(c.a*0.55*1000)/1000 + ")" : "rgba(15,23,42," + Math.round(c.a*0.5*1000)/1000 + ")";
+      }
+
+      if (ctx === "text"){
+        if (!light) return tok;                                   // dark text already fits light UI
+        if (isAccent(x)) return fromHsl({h:x.h, s:Math.min(x.s,0.85), l:0.36, a:x.a});  // readable accent
+        return fromHsl({h:x.h, s:Math.min(x.s,0.25), l:clamp(1.02 - x.l*0.82, 0.12, 0.5), a:x.a});
+      }
+
+      // bg / border
+      if (isAccent(x) && x.l >= 0.35) return tok;                 // brand fills stay as they are
+      if (light) return tok;                                      // light "paper" surfaces stay light
+      // The dark design uses navy-tinted greys for surfaces; treat those as neutral.
+      var navySurface = x.h >= 190/360 && x.h <= 250/360 && x.s < 0.65;
+      if ((isAccent(x) || x.s > 0.3) && !navySurface){            // dark tinted fill (e.g. dark green/amber) → pale tint
+        return fromHsl({h:x.h, s:Math.min(x.s, 0.6), l:clamp(0.985 - x.l*0.5, 0.82, 0.97), a:x.a});
+      }
+      // Neutral dark surfaces → warm near-white; borders a little stronger so layers stay visible.
+      var WARM_H = 40/360, WARM_S = 0.14;
+      if (ctx === "border") return fromHsl({h:WARM_H, s:WARM_S, l:clamp(0.93 - x.l*0.45, 0.78, 0.92), a:x.a});
+      return fromHsl({h:WARM_H, s:WARM_S + 0.1, l:clamp(1 - x.l*0.3, 0.9, 0.995), a:x.a});
+    }
+
+    var PROP_CTX = {
+      "color":"text", "-webkit-text-fill-color":"text", "caret-color":"text", "fill":"text", "stroke":"text",
+      "text-decoration-color":"text", "accent-color":"bg",
+      "background":"bg", "background-color":"bg", "background-image":"bg",
+      "border":"border", "border-top":"border", "border-right":"border", "border-bottom":"border", "border-left":"border",
+      "border-color":"border", "border-top-color":"border", "border-right-color":"border", "border-bottom-color":"border",
+      "border-left-color":"border", "outline":"border", "outline-color":"border", "column-rule-color":"border",
+      "box-shadow":"shadow", "text-shadow":"shadow"
+    };
+    function ctxFor(prop){ return PROP_CTX[String(prop).toLowerCase()] || null; }
+
+    function mapValue(value, ctx){ return String(value).replace(COLOR_RE, function(tok){ return mapColor(tok, ctx); }); }
+
+    // True when a set of background values is a vivid accent fill (keep its text color as designed).
+    function hasAccentBg(values){
+      var found = false;
+      values.forEach(function(v){
+        (String(v).match(COLOR_RE) || []).forEach(function(tok){
+          var c = parse(tok); if (!c || c.a < 0.6) return;
+          if (isAccent(toHsl(c)) && toHsl(c).l >= 0.35) found = true;
+        });
+      });
+      return found;
+    }
+    return { mapValue: mapValue, mapColor: mapColor, ctxFor: ctxFor, hasAccentBg: hasAccentBg, COLOR_RE: COLOR_RE };
+  })();
+  /* DW-THEME-MAP:END */
+
+  window.DW_THEME_MAP = DW_THEME_MAP;
+
+  // ---------- inline / JS-set style remapping (light mode only) ----------
+  var originals = new WeakMap(); // element -> { prop: {orig, mapped, prio} }
+  var applying = false;
+
+  function remapElement(el){
+    if (!el.style || !el.style.length) return;
+    var rec = originals.get(el) || {};
+    var bgValues = [];
+    for (var i = 0; i < el.style.length; i++){
+      var p = el.style[i];
+      if (DW_THEME_MAP.ctxFor(p) === "bg") bgValues.push(el.style.getPropertyValue(p));
+    }
+    var keepText = DW_THEME_MAP.hasAccentBg(bgValues);
+    var props = [];
+    for (var j = 0; j < el.style.length; j++) props.push(el.style[j]);
+    props.forEach(function(p){
+      var ctx = DW_THEME_MAP.ctxFor(p);
+      if (!ctx || (keepText && ctx === "text")) return;
+      var cur = el.style.getPropertyValue(p);
+      if (rec[p] && rec[p].mapped === cur) return;              // already ours
+      var mapped = DW_THEME_MAP.mapValue(cur, ctx);
+      if (mapped === cur) return;
+      var prio = el.style.getPropertyPriority(p);
+      rec[p] = {orig: cur, mapped: null, prio: prio};
+      el.style.setProperty(p, mapped, prio);
+      rec[p].mapped = el.style.getPropertyValue(p);             // store browser-normalized value
+    });
+    originals.set(el, rec);
+  }
+  function restoreElement(el){
+    var rec = originals.get(el);
+    if (!rec) return;
+    Object.keys(rec).forEach(function(p){
+      if (el.style.getPropertyValue(p) === rec[p].mapped) el.style.setProperty(p, rec[p].orig, rec[p].prio);
+    });
+    originals.delete(el);
+  }
+  function walk(node, fn){
+    if (node.nodeType !== 1) return;
+    if (node.hasAttribute("style")) fn(node);
+    var list = node.querySelectorAll("[style]");
+    for (var i = 0; i < list.length; i++) fn(list[i]);
+  }
+
+  var observer = new MutationObserver(function(muts){
+    if (applying || root.getAttribute("data-theme") !== "light") return;
+    applying = true;
+    try {
+      muts.forEach(function(m){
+        if (m.type === "attributes") remapElement(m.target);
+        else m.addedNodes.forEach(function(n){ walk(n, remapElement); });
+      });
+    } finally { applying = false; }
+  });
+
+  // ---------- Chart.js text colors ----------
+  var CHART_TEXT_KEYS = { color: 1 };
+  var chartOriginals = new WeakMap();
+  function eachChartTextColor(obj, path, fn, depth){
+    if (!obj || typeof obj !== "object" || depth > 6) return;
+    Object.keys(obj).forEach(function(k){
+      var v = obj[k];
+      if (k === "datasets" || k === "data") return;
+      if (CHART_TEXT_KEYS[k] && typeof v === "string") fn(obj, k, path + "." + k);
+      else if (v && typeof v === "object" && !Array.isArray(v)) eachChartTextColor(v, path + "." + k, fn, depth + 1);
+    });
+  }
+  function themeChart(chart, theme){
+    if (!chart || !chart.options) return;
+    var orig = chartOriginals.get(chart);
+    if (!orig){ orig = {}; chartOriginals.set(chart, orig); }
+    eachChartTextColor(chart.options, "", function(o, k, path){
+      if (!(path in orig)) orig[path] = o[k];
+      o[k] = theme === "light" ? DW_THEME_MAP.mapValue(orig[path], "text") : orig[path];
+    }, 0);
+  }
+  function themeAllCharts(theme){
+    if (!window.Chart) return;
+    if (!themeAllCharts.defaults) themeAllCharts.defaults = { color: Chart.defaults.color, borderColor: Chart.defaults.borderColor };
+    Chart.defaults.color = theme === "light" ? "#334155" : themeAllCharts.defaults.color;
+    Chart.defaults.borderColor = theme === "light" ? "rgba(15,23,42,0.1)" : themeAllCharts.defaults.borderColor;
+    Object.values(Chart.instances || {}).forEach(function(c){ themeChart(c, theme); try { c.update("none"); } catch(e){} });
+  }
+  function registerChartPlugin(){
+    if (!window.Chart || registerChartPlugin.done) return;
+    registerChartPlugin.done = true;
+    Chart.register({ id: "dwTheme", beforeInit: function(chart){ themeChart(chart, root.getAttribute("data-theme") || "dark"); } });
+    themeAllCharts(root.getAttribute("data-theme") || "dark");
+  }
+
+  // ---------- apply / toggle ----------
+  function updateToggleLabels(theme){
+    document.querySelectorAll("[data-dw-theme-toggle]").forEach(function(btn){
+      var label = btn.querySelector("[data-dw-theme-label]");
+      if (label) label.textContent = theme === "light" ? "DARK MODE" : "LIGHT MODE";
+      btn.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+      btn.title = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+    });
+  }
+  function applyTheme(theme){
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "light" ? "#f6f4ef" : "#111111");
+    applying = true;
+    try { walk(root, theme === "light" ? remapElement : restoreElement); } finally { applying = false; }
+    updateToggleLabels(theme);
+    themeAllCharts(theme);
+  }
+  window.dwSetTheme = function(theme){
+    theme = theme === "light" ? "light" : "dark";
+    try { localStorage.setItem(KEY, theme); } catch(e){}
+    applyTheme(theme);
+  };
+  window.dwToggleTheme = function(){ window.dwSetTheme(root.getAttribute("data-theme") === "light" ? "dark" : "light"); };
+
+  // Before first paint
+  root.setAttribute("data-theme", readTheme());
+  observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+
+  document.addEventListener("DOMContentLoaded", function(){
+    registerChartPlugin();
+    applyTheme(readTheme());
+    // Capture phase + stopImmediatePropagation: the generic ".terminal-nav button"
+    // click handlers would otherwise treat this as page navigation and hide all pages.
+    document.addEventListener("click", function(e){
+      var btn = e.target.closest && e.target.closest("[data-dw-theme-toggle]");
+      if (btn){ e.preventDefault(); e.stopImmediatePropagation(); window.dwToggleTheme(); }
+    }, true);
+  });
+  window.addEventListener("load", registerChartPlugin);
+})();
+</script>
 
 <style>
 *{box-sizing:border-box}
@@ -2908,6 +3180,864 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
   -webkit-overflow-scrolling:touch!important;
 }
 </style>
+<style id="dw-light-theme">
+/* =====================================================================
+   LIGHT THEME — GENERATED by tools/light-theme/build.mjs. DO NOT EDIT HERE.
+   Edit app CSS or tools/light-theme/overrides.css, then: cd tools/light-theme && npm install && npm run build
+   216 rules / 358 declarations mapped from 14 style blocks.
+   ===================================================================== */
+html[data-theme="light"] body {
+    background: rgb(251,250,249);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] header {
+    background: rgb(248,247,244);
+    border-bottom: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] header h2 {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] input,
+html[data-theme="light"] button {
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] input {
+    background: rgb(246,244,240);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] button.secondary {
+    background: rgb(242,240,234);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .product {
+    background: rgb(246,244,240);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .cart-small-btn[data-decrease],
+html[data-theme="light"] .cart-small-btn[data-add] {
+    background: rgb(184,237,206);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .category-btn {
+    background: rgb(246,244,240);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .category-icon {
+    background: rgb(236,232,223)
+}
+html[data-theme="light"] .price {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] .terminal-nav button {
+    background: rgb(246,244,240);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] #message {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] .total {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] .small {
+    color: rgb(121,121,121)
+}
+html[data-theme="light"] #flavorModal {
+    background: rgba(254,254,253,0.85)
+}
+html[data-theme="light"] .flavor-option {
+    background: rgb(246,244,240);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] #flavorOptions .flavor-quantity-controls button {
+    background: rgb(247,245,241) !important;
+    color: rgb(163,114,20) !important
+}
+html[data-theme="light"] #flavorOptions .flavor-quantity {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #flavorOptions .flavor-quantity {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .flavor-quantity {
+    color: rgb(163,114,20)
+}
+html[data-theme="light"] .password-toggle {
+    background: rgb(242,240,234);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .order-type-btn {
+    border: 1px solid rgb(213,209,200);
+    background: rgb(246,244,240);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .order-type-btn.selected {
+    color: rgb(51,51,51);
+    box-shadow: 0 0 10px rgba(40,120,255,0.113)
+}
+html[data-theme="light"] .order-type-btn:has(input:checked) {
+    background: rgb(254,254,253);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .order-type-btn.active {
+    background: rgb(254,254,253);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .dip-btn {
+    background: rgb(242,240,234);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(207,202,191)
+}
+html[data-theme="light"] .avatar-option {
+    border: 2px solid rgb(218,214,205);
+    background: rgb(248,246,243)
+}
+html[data-theme="light"] .avatar-option.selected {
+    box-shadow: 0 0 14px rgba(231,173,62,0.158)
+}
+html[data-theme="light"] .online-staff-status {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .order-list-card {
+    background: rgb(249,248,245);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .order-queue-card {
+    background: rgb(249,248,245);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] .order-queue-card .queue-status {
+    color: rgb(163,114,20)
+}
+html[data-theme="light"] .order-queue-card .queue-timer {
+    color: rgb(163,114,20)
+}
+html[data-theme="light"] .queue-prep-timer {
+    color: rgb(14,92,170)
+}
+html[data-theme="light"] .unli-monitor-card {
+    background: linear-gradient(145deg, rgb(248,246,243) 0%, rgb(251,250,249) 100%);
+    color: rgb(59,59,59);
+    box-shadow: 0 5px 16px rgba(15,23,42,0.04)
+}
+html[data-theme="light"] .unli-package {
+    box-shadow: 0 4px 12px rgba(231,173,62,0.081)
+}
+html[data-theme="light"] .unli-time-details div {
+    background: rgba(15,23,42,0.05);
+    border: 1px solid rgba(15,23,42,0.077)
+}
+html[data-theme="light"] .unli-time-details span {
+    color: rgb(128,128,128)
+}
+html[data-theme="light"] .unli-time-details strong {
+    color: rgb(59,59,59)
+}
+html[data-theme="light"] .unli-countdown-label {
+    color: rgb(121,121,121)
+}
+html[data-theme="light"] .unli-countdown.healthy {
+    color: rgb(30,154,93);
+    text-shadow: 0 0 22px rgba(57,217,138,0.072)
+}
+html[data-theme="light"] .unli-countdown.warning {
+    color: rgb(170,115,14);
+    text-shadow: 0 0 22px rgba(255,176,32,0.081)
+}
+html[data-theme="light"] .unli-countdown.expired {
+    color: rgb(170,14,14);
+    text-shadow: 0 0 22px rgba(255,92,92,0.09)
+}
+html[data-theme="light"] .unli-progress-track {
+    background: rgb(243,241,236);
+    border: 1px solid rgba(15,23,42,0.066)
+}
+html[data-theme="light"] .unli-progress-fill.healthy {
+    background: linear-gradient(90deg, rgb(184,237,213), #39d98a);
+    box-shadow: 0 0 12px rgba(57,217,138,0.126)
+}
+html[data-theme="light"] .unli-progress-fill.warning {
+    box-shadow: 0 0 12px rgba(255,176,32,0.108)
+}
+html[data-theme="light"] #unliUpgradeModal [data-upgrade-payment].selected {
+    background: rgb(208,243,222) !important;
+    color: rgb(51,51,51) !important;
+    box-shadow: 0 0 10px rgba(34,197,94,0.203)
+}
+html[data-theme="light"] .cart-heading-title {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] #cartPanel .cart-total-row {
+    border-top: 1px solid rgb(213,209,200);
+    border-bottom: 1px solid rgb(213,209,200)
+}
+html[data-theme="light"] #cartPanel .cart-name-field input {
+    border: 1px solid rgb(207,202,191);
+    background: rgb(246,244,240);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #cartPanel .cart-checkout-btn {
+    border: 1px solid rgb(189,239,208)
+}
+html[data-theme="light"] .team-chat-message {
+    background: rgb(244,242,237)
+}
+html[data-theme="light"] .team-chat-message.mine {
+    background: rgb(238,226,206)
+}
+html[data-theme="light"] .team-chat-meta {
+    color: rgb(99,99,99)
+}
+html[data-theme="light"] {
+    color-scheme: light;
+    --dw-bg: rgb(252,251,249);
+    --dw-surface: rgb(249,248,245);
+    --dw-surface-2: rgb(247,245,241);
+    --dw-line: rgb(219,215,207);
+    --dw-muted: rgb(103,123,151);
+    --dw-text: rgb(43,53,72)
+}
+html[data-theme="light"] body {
+    background: radial-gradient(ellipse at 80% -10%,rgb(246,244,240) 0,transparent 42%),var(--dw-bg)
+}
+html[data-theme="light"] #app>.terminal-nav {
+    background: linear-gradient(180deg,rgb(248,246,243),rgb(250,248,246));
+    box-shadow: 0 18px 45px rgba(15,23,42,0.038)
+}
+html[data-theme="light"] #app>.terminal-nav button {
+    color: rgb(86,105,131)
+}
+html[data-theme="light"] #app>.terminal-nav button:hover {
+    background: rgb(245,242,238);
+    border-color: rgb(213,208,199);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #salesPage> .row:first-child h2 {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .category-btn {
+    background: rgb(247,245,241);
+    color: rgb(65,84,108);
+    border: 1px solid rgb(216,212,204)
+}
+html[data-theme="light"] .category-btn.active {
+    box-shadow: 0 6px 18px rgba(242,173,61,0.081)
+}
+html[data-theme="light"] .product {
+    background: linear-gradient(155deg,rgb(246,244,240),rgb(248,247,244));
+    border: 1px solid rgb(217,212,204);
+    box-shadow: 0 5px 16px rgba(15,23,42,0.019)
+}
+html[data-theme="light"] .product:hover {
+    background: linear-gradient(155deg,rgb(243,240,235),rgb(246,245,241))
+}
+html[data-theme="light"] .panel,
+html[data-theme="light"] #settingsModal .panel,
+html[data-theme="light"] #flavorModal .panel,
+html[data-theme="light"] #unliUpgradeModal .panel {
+    background: linear-gradient(155deg,rgb(247,246,243),rgb(249,248,245));
+    box-shadow: 0 12px 30px rgba(15,23,42,0.026)
+}
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+    background: rgb(250,249,247) !important;
+    color: rgb(43,53,72) !important;
+    border: 1px solid rgb(213,208,199) !important
+}
+html[data-theme="light"] button.secondary {
+    background: rgb(243,240,235);
+    color: rgb(51,65,84);
+    border: 1px solid rgb(210,205,195)
+}
+html[data-theme="light"] th {
+    background: rgb(245,242,238) !important;
+    color: rgb(170,112,14) !important
+}
+html[data-theme="light"] td {
+    border-color: rgb(217,212,204) !important
+}
+html[data-theme="light"] #login>div {
+    background: linear-gradient(145deg,rgb(246,244,240),rgb(250,248,246)) !important;
+    border: 1px solid rgb(213,208,199) !important;
+    box-shadow: 0 25px 70px rgba(15,23,42,0.067) !important
+}
+@media (max-width:600px) {
+    html[data-theme="light"] #app>.terminal-nav {
+        background: rgb(249,247,245)
+    }
+}
+html[data-theme="light"] .product-search-trigger,
+html[data-theme="light"] .product-search-panel {
+    border: 1px solid rgb(215,211,202);
+    background: rgb(248,247,244);
+    color: rgb(63,83,106)
+}
+html[data-theme="light"] .product-search-trigger svg,
+html[data-theme="light"] .product-search-panel svg {
+    color: rgb(96,117,144)
+}
+html[data-theme="light"] .product-search-trigger:hover {
+    border-color: rgb(207,202,191);
+    background: rgb(246,244,240);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #closeProductSearch {
+    background: rgb(243,240,235);
+    color: rgb(54,71,90)
+}
+html[data-theme="light"] #categoryTabs .category-btn {
+    border: 1px solid rgb(215,211,202);
+    background: rgb(248,247,244);
+    color: rgb(81,100,129)
+}
+html[data-theme="light"] #categoryTabs .category-btn:hover {
+    background: rgb(244,242,238);
+    border-color: rgb(207,202,191);
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #categoryTabs .category-btn.active {
+    color: rgb(169,116,15)
+}
+html[data-theme="light"] #dashboardPage .dashboard-hero {
+    background: linear-gradient(135deg,rgb(248,247,244),rgb(250,249,247))
+}
+html[data-theme="light"] #dashboardPage .dashboard-eyebrow {
+    color: rgb(151,123,32)
+}
+html[data-theme="light"] #dashboardPage .dashboard-live-indicator {
+    color: rgb(38,145,69)
+}
+html[data-theme="light"] #dashboardPage .dashboard-live-indicator span {
+    box-shadow: 0 0 10px rgba(83,216,137,0.293)
+}
+html[data-theme="light"] #dashboardPage .dashboard-date-label {
+    color: rgb(151,123,32)
+}
+html[data-theme="light"] #dashboardPage .dashboard-kpi-card {
+    background: rgb(249,247,245);
+    border: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #dashboardPage .dashboard-kpi-label {
+    color: rgb(91,104,125)
+}
+html[data-theme="light"] #dashboardPage .dashboard-kpi-card strong {
+    color: rgb(48,55,68)
+}
+html[data-theme="light"] #dashboardPage .dashboard-kpi-card small {
+    color: rgb(108,120,140)
+}
+html[data-theme="light"] #dashboardPage .dashboard-expense-breakdown {
+    background: rgba(15,23,42,0.028);
+    border: 1px solid rgb(220,217,209)
+}
+html[data-theme="light"] #dashboardPage .dashboard-breakdown-heading {
+    color: rgb(163,114,20)
+}
+html[data-theme="light"] #dashboardPage .dashboard-breakdown-heading span {
+    color: rgb(91,104,125)
+}
+html[data-theme="light"] #dashboardPage .dashboard-expense-row {
+    border-top: 1px solid rgba(15,23,42,0.077)
+}
+html[data-theme="light"] #dashboardPage .dashboard-expense-row span {
+    color: rgb(77,88,107)
+}
+html[data-theme="light"] #dashboardPage .dashboard-expense-row strong {
+    color: rgb(47,58,74)
+}
+html[data-theme="light"] #dashboardPage .dashboard-estimate-note {
+    color: rgb(112,124,143)
+}
+html[data-theme="light"] #dashboardPage .dashboard-monthly-panel {
+    background: linear-gradient(145deg,rgb(249,247,244),rgb(250,249,247));
+    border: 1px solid rgb(219,215,207)
+}
+html[data-theme="light"] #dashboardPage .dashboard-monthly-stat {
+    border: 1px solid rgb(219,215,207);
+    background: rgba(15,23,42,0.028)
+}
+html[data-theme="light"] #dashboardPage .dashboard-monthly-stat span {
+    color: rgb(101,118,140)
+}
+html[data-theme="light"] #dashboardPage .dashboard-monthly-stat strong {
+    color: rgb(43,54,71)
+}
+html[data-theme="light"] #dashboardPage .dashboard-monthly-stat small {
+    color: rgb(110,125,145)
+}
+html[data-theme="light"] .daily-checklist-page,
+html[data-theme="light"] .daily-checklist-prep-page {
+    color: rgb(50,56,68)
+}
+html[data-theme="light"] .daily-checklist-page {
+    background: radial-gradient(ellipse at 8% 0%,rgba(196,151,71,.11),transparent 34%),rgb(250,249,247);
+    border: 1px solid rgb(219,215,207);
+    box-shadow: 0 18px 55px rgba(15,23,42,0.038)
+}
+html[data-theme="light"] .checklist-topbar {
+    background: linear-gradient(120deg,rgb(245,243,239),rgb(247,245,242) 62%,rgb(247,245,242));
+    box-shadow: inset 0 1px rgba(15,23,42,0.006)
+}
+html[data-theme="light"] .checklist-eyebrow {
+    color: rgb(145,108,39)
+}
+html[data-theme="light"] .checklist-topbar h2 {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] .checklist-date-line {
+    color: rgb(86,104,127)
+}
+html[data-theme="light"] .checklist-date-line span {
+    background: rgb(241,239,233);
+    color: rgb(160,115,24)
+}
+html[data-theme="light"] .checklist-actions button {
+    background: rgb(243,240,235);
+    border: 1px solid rgb(207,202,191);
+    color: rgb(49,62,81)
+}
+html[data-theme="light"] .checklist-actions button:hover {
+    background: rgb(239,235,229)
+}
+html[data-theme="light"] .checklist-history-panel {
+    background: rgb(247,245,241) !important;
+    border: 1px solid rgb(210,205,195) !important;
+    color: rgb(55,70,91)
+}
+html[data-theme="light"] .checklist-history-panel input {
+    background: rgb(249,248,246);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(207,202,191)
+}
+html[data-theme="light"] .checklist-progress-card {
+    background: linear-gradient(145deg,rgb(245,242,238),rgb(247,246,242));
+    border: 1px solid rgb(213,208,199);
+    box-shadow: 0 8px 24px rgba(15,23,42,0.022)
+}
+html[data-theme="light"] .checklist-progress-label {
+    color: rgb(79,103,130)
+}
+html[data-theme="light"] .checklist-progress-number {
+    color: rgb(164,115,20)
+}
+html[data-theme="light"] .checklist-progress-track {
+    background: rgb(250,248,246)
+}
+html[data-theme="light"] .checklist-section {
+    background: linear-gradient(150deg,rgb(246,244,240),rgb(247,246,243));
+    border: 1px solid rgb(213,209,200);
+    box-shadow: 0 8px 22px rgba(15,23,42,0.019)
+}
+html[data-theme="light"] .checklist-section h3 {
+    color: rgb(161,112,23)
+}
+html[data-theme="light"] .checklist-section-subtitle {
+    color: rgb(97,117,140)
+}
+html[data-theme="light"] .sauce-task-card,
+html[data-theme="light"] .cashier-flavor-card {
+    background: rgb(244,242,237);
+    border: 1px solid rgb(210,205,195)
+}
+html[data-theme="light"] .sauce-task-name {
+    color: rgb(47,58,74)
+}
+html[data-theme="light"] .sauce-task-card button {
+    background: rgb(241,238,232);
+    border: 1px solid rgb(207,202,191);
+    color: rgb(160,115,24)
+}
+html[data-theme="light"] .store-task-card {
+    background: rgb(244,242,237);
+    border: 1px solid rgb(210,205,195);
+    color: rgb(49,62,81)
+}
+html[data-theme="light"] .checklist-empty {
+    border: 1px dashed rgb(207,202,191);
+    color: rgb(89,107,130);
+    background: rgb(247,245,241)
+}
+html[data-theme="light"] .buy-list-item {
+    border: 1px solid rgb(210,205,195);
+    background: rgb(244,242,237);
+    color: rgb(47,60,78)
+}
+html[data-theme="light"] .recipe-overlay,
+html[data-theme="light"] .closing-reminder-overlay {
+    background: rgba(253,253,252,0.82)
+}
+html[data-theme="light"] .recipe-modal,
+html[data-theme="light"] .closing-reminder-modal {
+    background: rgb(246,244,240);
+    box-shadow: 0 22px 70px rgba(15,23,42,0.096)
+}
+html[data-theme="light"] .recipe-modal h2 {
+    color: rgb(161,112,23)
+}
+html[data-theme="light"] .recipe-modal h3 {
+    color: rgb(156,111,27)
+}
+html[data-theme="light"] .recipe-modal li {
+    color: rgb(47,60,78)
+}
+html[data-theme="light"] .recipe-modal .recipe-note {
+    background: rgb(245,243,238);
+    color: rgb(170,121,14)
+}
+html[data-theme="light"] .cashier-flavor-card label {
+    color: rgb(47,60,78)
+}
+html[data-theme="light"] .prep-list-row {
+    background: rgb(244,242,237);
+    border: 1px solid rgb(210,205,195)
+}
+html[data-theme="light"] .prep-add-row input {
+    background: rgb(249,248,245);
+    color: rgb(51,51,51);
+    border: 1px solid rgb(207,202,191)
+}
+html[data-theme="light"] .closing-reminder-modal h2 {
+    color: rgb(161,112,23)
+}
+html[data-theme="light"] #dailyChecklistNavBtn.active {
+    background: rgb(244,236,220);
+    color: rgb(170,123,14)
+}
+html[data-theme="light"] #flavorOptions .flavor-quantity-controls button {
+    background: rgb(247,245,241);
+    color: rgb(163,114,20)
+}
+html[data-theme="light"] #flavorOptions .flavor-quantity {
+    color: rgb(51,51,51)
+}
+html[data-theme="light"] #flavorOptions .flavor-option.selected {
+    background: rgb(245,243,238) !important;
+    color: rgb(170,117,14) !important;
+    box-shadow: 0 0 8px rgba(231,173,62,0.081)
+}
+html[data-theme="light"] #flavorOptions .flavor-option:has(input:checked) span {
+    color: rgb(170,117,14)
+}
+html[data-theme="light"] #flavorOptions .flavor-option.selected {
+    background: rgb(245,243,238) !important;
+    color: rgb(170,117,14) !important;
+    box-shadow: 0 0 10px rgba(231,173,62,0.225) !important
+}
+html[data-theme="light"] #reportPage .daily-report-shell {
+    background: linear-gradient(160deg,rgb(249,248,245),rgb(250,249,248))
+}
+html[data-theme="light"] #reportPage .daily-report-heading h2 {
+    color: rgb(66,66,56)
+}
+html[data-theme="light"] #reportPage .report-eyebrow {
+    color: rgb(136,106,47)
+}
+html[data-theme="light"] #reportPage .report-muted {
+    color: rgb(122,128,133)
+}
+html[data-theme="light"] #reportPage .report-date-controls label {
+    color: rgb(109,115,120)
+}
+html[data-theme="light"] #reportPage .daily-report-content .row {
+    border-bottom: 1px solid rgba(15,23,42,0.077)
+}
+html[data-theme="light"] #reportPage .daily-report-content .panel {
+    background: rgb(248,246,243);
+    border: 1px solid rgba(15,23,42,0.077)
+}
+html[data-theme="light"] #reportPage .daily-report-content .total {
+    color: rgb(155,111,29)
+}
+html[data-theme="light"] #reportPage .payment-summary {
+    border: 1px solid rgba(15,23,42,0.088);
+    background: rgb(249,247,245)
+}
+html[data-theme="light"] #reportPage .payment-card {
+    background: rgb(247,245,241)
+}
+html[data-theme="light"] #reportPage .payment-card span {
+    color: rgb(115,120,123)
+}
+html[data-theme="light"] #reportPage .payment-card strong {
+    color: rgb(156,116,28)
+}
+html[data-theme="light"] #reportPage .report-chart-panel h3,
+html[data-theme="light"] #reportPage .report-top-products h3 {
+    color: rgb(121,121,121)
+}
+html[data-theme="light"] .hourly-bars {
+    border-bottom: 1px solid rgb(217,213,205)
+}
+html[data-theme="light"] .hour-bar-wrap span {
+    color: rgb(124,129,131)
+}
+html[data-theme="light"] .top-product-row {
+    border-bottom: 1px solid rgba(15,23,42,0.066)
+}
+html[data-theme="light"] .top-product-rank {
+    color: rgb(137,105,46)
+}
+html[data-theme="light"] .top-product-row strong {
+    color: rgb(65,65,65)
+}
+html[data-theme="light"] #inventoryPage {
+    color: rgb(65,65,65)
+}
+html[data-theme="light"] #inventoryPage .inv-shell {
+    background: linear-gradient(145deg,rgb(249,248,245),rgb(251,250,248))
+}
+html[data-theme="light"] #inventoryPage .inv-eyebrow {
+    color: rgb(135,103,49)
+}
+html[data-theme="light"] #inventoryPage .inv-muted {
+    color: rgb(123,129,132)
+}
+html[data-theme="light"] #inventoryPage .inv-stat {
+    background: rgb(247,245,242);
+    border: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #inventoryPage .inv-stat small {
+    color: rgb(117,124,127)
+}
+html[data-theme="light"] #inventoryPage .inv-stat strong {
+    color: rgb(156,112,28)
+}
+html[data-theme="light"] #inventoryPage .inv-tabs button {
+    background: rgb(246,244,240);
+    border: 1px solid rgb(215,211,202);
+    color: rgb(93,98,100)
+}
+html[data-theme="light"] #inventoryPage .inv-tabs button.active {
+    background: rgb(232,222,205);
+    color: rgb(170,119,14)
+}
+html[data-theme="light"] #inventoryPage .inv-panel {
+    background: rgb(248,247,244);
+    border: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #inventoryPage input,
+html[data-theme="light"] #inventoryPage select {
+    background: rgb(251,250,248);
+    color: rgb(65,65,65);
+    border: 1px solid rgb(215,211,203)
+}
+html[data-theme="light"] #inventoryPage label {
+    color: rgb(112,118,119)
+}
+html[data-theme="light"] #inventoryPage .inv-secondary {
+    background: rgb(245,243,239);
+    color: rgb(79,79,79);
+    border: 1px solid rgb(213,208,199)
+}
+html[data-theme="light"] #inventoryPage .inv-table-wrap {
+    border: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #inventoryPage th {
+    background: rgb(246,244,240);
+    color: rgb(108,117,120)
+}
+html[data-theme="light"] #inventoryPage td {
+    border-top: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #inventoryPage .inv-product-row {
+    border-bottom: 1px solid rgb(220,216,208)
+}
+html[data-theme="light"] #inventoryPage .inv-product-head {
+    background: rgb(246,244,240);
+    color: rgb(108,117,120)
+}
+html[data-theme="light"] #inventoryPage .inv-profit {
+    color: rgb(155,112,28)
+}
+html[data-theme="light"] #inventoryPage .inv-empty {
+    color: rgb(123,130,132)
+}
+html[data-theme="light"] #settingsModal {
+    background: rgba(254,253,253,0.78) !important
+}
+html[data-theme="light"] #settingsModal>.panel {
+    background: linear-gradient(145deg,rgb(248,246,243),rgb(250,249,247)) !important;
+    box-shadow: 0 24px 70px rgba(15,23,42,0.08) !important
+}
+html[data-theme="light"] #settingsModal>.panel>.row {
+    border-bottom: 1px solid rgba(15,23,42,0.088)
+}
+html[data-theme="light"] #settingsModal>.panel>.row h3 {
+    color: rgb(163,114,21)
+}
+html[data-theme="light"] #settingsModal>.panel>h3 {
+    color: rgb(51,57,68)
+}
+html[data-theme="light"] #settingsModal>.panel>p.small {
+    color: rgb(104,120,140)
+}
+html[data-theme="light"] #availabilitySettings .availability-category-card {
+    border: 1px solid rgb(218,214,205);
+    background: rgba(15,23,42,0.028)
+}
+html[data-theme="light"] #availabilitySettings .availability-category-card h4 {
+    color: rgb(144,110,39) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item {
+    border: 1px solid rgba(15,23,42,0.061) !important;
+    background: rgb(246,244,241) !important;
+    color: rgb(49,62,81) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item input {
+    border: 1px solid rgb(207,202,191) !important;
+    background: rgb(249,248,246) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item input:checked {
+    box-shadow: inset 0 0 0 3px rgba(15,23,42,0.16) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-status {
+    color: rgb(44,140,82) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item.is-unavailable {
+    background: rgba(231,187,187,0.13) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item.is-unavailable .availability-status {
+    color: rgb(170,14,14) !important
+}
+html[data-theme="light"] #settingsModal>.panel>div:last-child {
+    border-top: 1px solid rgba(15,23,42,0.088)
+}
+html[data-theme="light"] #settingsModal #closeSettingsWindowBtn {
+    background: rgb(244,241,237) !important;
+    color: rgb(55,71,91) !important;
+    border: 1px solid rgb(212,207,198) !important
+}
+html[data-theme="light"] #availabilitySettings .availability-item-name {
+    color: rgb(45,57,75) !important
+}
+html[data-theme="light"] #settingsModal>.panel>div:last-child {
+    background: linear-gradient(180deg,rgba(250,249,247,0.92),rgb(250,249,247) 35%) !important
+}
+html[data-theme="light"] #app.sales-nav-compact > .terminal-nav {
+    background: rgb(250,249,246) !important;
+    border: 1px solid rgb(221,217,210) !important
+}
+html[data-theme="light"] #app.sales-nav-compact > .terminal-nav button {
+    border: 1px solid rgb(220,216,208) !important;
+    background: rgb(247,245,242) !important;
+    color: rgb(84,84,84) !important
+}
+html[data-theme="light"] #salesPage #products .product {
+    border: 1px solid rgb(211,206,197) !important;
+    background: rgb(246,244,240) !important;
+    color: rgb(51,51,51) !important
+}
+html[data-theme="light"] #salesPage #products .product .price {
+    color: rgb(170,117,14) !important
+}
+html[data-theme="light"] #salesPage #products .product-slot-empty {
+    border: 1px dashed rgb(216,212,203) !important;
+    background: rgba(15,23,42,0.017) !important
+}
+@media (min-width: 601px) {
+    html[data-theme="light"] #salesPage:not(.hidden):has(> #cartPanel:not(.hidden)) > #cartPanel {
+        border: 1px solid rgb(212,207,198) !important;
+        background: rgb(248,246,243) !important
+    }
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-live-clock {
+    background: linear-gradient(145deg,rgb(246,244,240),rgb(249,247,245));
+    border: 1px solid rgb(214,209,200)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-live-time {
+    color: rgb(163,114,21)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-live-date {
+    color: rgb(86,104,127)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-action-btn {
+    border: 1px solid rgb(207,202,191);
+    background: rgb(245,242,238);
+    color: rgb(44,56,73)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-action-btn small {
+    color: rgb(86,104,127);
+    border: 1px solid rgb(207,202,191)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-time-in span {
+    color: rgb(41,142,82)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-time-out span {
+    color: rgb(157,110,27)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-month-control {
+    color: rgb(86,104,127)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-history-controls label {
+    color: rgb(86,104,127)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-stat {
+    border: 1px solid rgb(213,208,199);
+    background: rgb(245,243,239)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-stat span {
+    color: rgb(86,104,127)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-stat strong {
+    color: rgb(161,112,23)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-data-table th,
+html[data-theme="light"] #employeeAttendancePage .attendance-data-table td {
+    border-bottom: 1px solid rgba(15,23,42,0.099)
+}
+html[data-theme="light"] #employeeAttendancePage .attendance-data-table th {
+    color: rgb(154,114,30);
+    background: rgb(245,243,239)
+}
+
+/* ---- hand-tuned overrides (tools/light-theme/overrides.css) ---- */
+/* Hand-tuned light theme fixes. Appended after the generated rules.
+   Every selector must start with html[data-theme="light"]. Rebuild: cd tools/light-theme && npm run build */
+
+html[data-theme="light"]{
+  color-scheme:light;
+  --dw-bg:#f6f4ef;
+  --dw-surface:#ffffff;
+  --dw-surface-2:#f1eee7;
+  --dw-line:#e2ddd2;
+  --dw-muted:#5f6876;
+  --dw-text:#1d2430;
+  --dw-accent:#c98512;
+  --dw-accent-2:#a86a06;
+}
+html[data-theme="light"],
+html[data-theme="light"] body{
+  background:#f6f4ef !important;
+  color:#1d2430;
+}
+
+/* Theme toggle icons: show the icon of the mode you will switch TO.
+   Must out-rank "#app>.terminal-nav button svg{display:block!important}". */
+#app>.terminal-nav #themeToggleBtn svg.dw-icon-moon{display:none !important}
+html[data-theme="light"] #app>.terminal-nav #themeToggleBtn svg.dw-icon-sun{display:none !important}
+html[data-theme="light"] #app>.terminal-nav #themeToggleBtn svg.dw-icon-moon{display:block !important}
+
+/* Selected states: soft amber tint so the current choice stands out on light surfaces */
+html[data-theme="light"] .category-btn.active{
+  background:linear-gradient(135deg,#fff3db,#ffe7b8) !important;
+  border-color:#e9b45a !important;
+  color:#8a5a00 !important;
+}
+html[data-theme="light"] #app>.terminal-nav button.active{
+  background:linear-gradient(100deg,rgba(242,173,61,.22),rgba(242,173,61,.08)) !important;
+  border-color:rgba(201,133,18,.45) !important;
+  color:#8a5a00 !important;
+}
+
+</style>
+
 
 </head>
 <body>
@@ -3300,6 +4430,17 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
       <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.03a1.7 1.7 0 0 0-1.78.34l-.07.06h-3.4l-.03-.09a1.7 1.7 0 0 0-1.3-1.23l-.1-.02-1.7-2.94.07-.07A1.7 1.7 0 0 0 9.9 14l-.02-.1v-3.4l.09-.03a1.7 1.7 0 0 0 1.23-1.3l.02-.1 2.94-1.7.07.07a1.7 1.7 0 0 0 1.88.34l.06-.06 2.94 1.7-.03.09a1.7 1.7 0 0 0 .34 1.78l.06.07v3.4z" transform="translate(-1.5 -1.5) scale(1.125)"/>
     </svg>
     SETTINGS
+  </button>
+
+  <!-- THEME (light / dark) -->
+  <button id="themeToggleBtn" type="button" data-dw-theme-toggle aria-pressed="false" title="Switch to light mode">
+    <svg class="dw-icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </svg>
+    <svg class="dw-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+    <span data-dw-theme-label>LIGHT MODE</span>
   </button>
 
   <!-- LOGOUT -->
