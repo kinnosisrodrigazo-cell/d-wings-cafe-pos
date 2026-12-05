@@ -2788,80 +2788,6 @@ td{border-color:#2c394b!important}
 </style>
 
 <style id="dw-sales-terminal-grid-layout">
-/* Sales-only compact icon rail on the left */
-#app.sales-nav-compact {
-  display: grid !important;
-  grid-template-columns: 62px minmax(0, 1fr) !important;
-  align-items: start !important;
-  gap: 10px !important;
-}
-#app.sales-nav-compact > .terminal-nav {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 7px !important;
-  width: 62px !important;
-  min-width: 62px !important;
-  max-width: 62px !important;
-  padding: 8px 5px !important;
-  background: #171717 !important;
-  border: 1px solid #303030 !important;
-  border-radius: 14px !important;
-  position: sticky !important;
-  top: 10px !important;
-}
-#app.sales-nav-compact > .terminal-nav button {
-  position: relative !important;
-  display: flex !important;
-  flex: 0 0 48px !important;
-  width: 48px !important;
-  min-width: 48px !important;
-  max-width: 48px !important;
-  height: 48px !important;
-  min-height: 48px !important;
-  max-height: 48px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 5px !important;
-  margin: 0 !important;
-  border: 1px solid #333 !important;
-  border-radius: 11px !important;
-  background: #242424 !important;
-  color: #d7d7d7 !important;
-  font-size: 0 !important;
-  line-height: 0 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-}
-#app.sales-nav-compact > .terminal-nav button.active {
-  background: #e7ad3e !important;
-  color: #111 !important;
-  border-color: #e7ad3e !important;
-}
-#app.sales-nav-compact > .terminal-nav button svg {
-  display: block !important;
-  width: 22px !important;
-  height: 22px !important;
-  min-width: 22px !important;
-  min-height: 22px !important;
-  stroke: currentColor !important;
-}
-#app.sales-nav-compact > .terminal-nav button span {
-  display: none !important;
-}
-  content: "💬";
-  display: block;
-  font-size: 21px;
-  line-height: 1;
-}
-  display: none !important;
-}
-#app.sales-nav-compact > section:not(.hidden) {
-  grid-column: 2 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-}
-
 /* Category buttons and compact square product cards */
 #salesPage .sales-layout {
   width: 100% !important;
@@ -2991,23 +2917,6 @@ td{border-color:#2c394b!important}
 
 /* Small screens keep controls usable without allowing horizontal overflow. */
 @media (max-width: 600px) {
-  #app.sales-nav-compact {
-    display: flex !important;
-    flex-direction: column !important;
-  }
-  #app.sales-nav-compact > .terminal-nav {
-    position: static !important;
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-  #app.sales-nav-compact > .terminal-nav button {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
   #salesPage #products.product-layout {
     grid-auto-rows: 76px !important;
     gap: 6px !important;
@@ -3180,11 +3089,119 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
   -webkit-overflow-scrolling:touch!important;
 }
 </style>
+<style id="dw-shell-layout">
+/* =====================================================================
+   APP SHELL — one consistent layout on every page.
+   - The sidebar keeps the same mode on every page (no more automatic icon/text
+     switching). The ◀ / ▶ button collapses it to an icon rail; each device
+     remembers the choice ("dw-nav-collapsed"). Screens 601–850px wide always
+     use the rail; phones (≤600px) keep the top icon bar.
+   - Sidebar and page content start at the same height, and the sidebar fits the screen.
+   - Every page uses the same header: eyebrow / title / subtitle / actions.
+   - Pages sit on the background; content lives in cards (no card inside a card).
+   ===================================================================== */
+:root{--dw-nav-w:224px;--dw-nav-rail:72px;--dw-shell-top:24px}
+
+@media (min-width:601px){
+  #app:not(.hidden){grid-template-columns:var(--dw-nav-w) minmax(0,1fr)!important;gap:16px!important;align-items:start!important}
+  #app.dw-nav-collapsed:not(.hidden){grid-template-columns:var(--dw-nav-rail) minmax(0,1fr)!important}
+
+  #app:not(.hidden)>.terminal-nav{
+    position:sticky!important;top:var(--dw-shell-top)!important;align-self:start!important;
+    width:auto!important;min-width:0!important;max-width:none!important;
+    height:calc(100vh - 2 * var(--dw-shell-top))!important;height:calc(100dvh - 2 * var(--dw-shell-top))!important;
+    min-height:0!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;
+    padding:14px 12px 12px!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin
+  }
+  #app:not(.hidden)>.terminal-nav:before{display:block!important;padding:9px 44px 15px 10px!important;margin:0 0 10px!important;white-space:nowrap!important;overflow:hidden!important}
+  #app:not(.hidden)>.terminal-nav:after{display:block!important;flex:0 0 auto!important;margin:auto 4px 0!important;padding:14px 0 2px!important;white-space:nowrap!important}
+
+  #app:not(.hidden)>.terminal-nav button{
+    position:relative!important;flex:0 0 44px!important;display:flex!important;flex-direction:row!important;
+    align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    height:44px!important;min-height:44px!important;max-height:44px!important;
+    padding:0 12px!important;margin:0!important;box-sizing:border-box!important;
+    font-size:12px!important;line-height:1.2!important;letter-spacing:.6px!important;text-align:left!important;
+    white-space:nowrap!important;overflow:hidden!important;transform:none!important
+  }
+  #app:not(.hidden)>.terminal-nav button:hover{transform:none!important}
+  #app:not(.hidden)>.terminal-nav button>svg{flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;margin:0!important}
+  #app:not(.hidden)>.terminal-nav .dw-nav-label{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+  /* Collapse button: top-right of the brand row */
+  #app:not(.hidden)>.terminal-nav #navCollapseBtn{
+    position:absolute!important;top:17px!important;right:12px!important;flex:none!important;
+    width:30px!important;min-width:30px!important;max-width:30px!important;
+    height:30px!important;min-height:30px!important;max-height:30px!important;
+    padding:0!important;justify-content:center!important;gap:0!important;border-radius:9px!important;
+    border:1px solid var(--dw-line)!important;background:transparent!important;color:var(--dw-muted)!important;box-shadow:none!important
+  }
+  #app:not(.hidden)>.terminal-nav #navCollapseBtn:hover{color:var(--dw-text)!important;border-color:var(--dw-muted)!important}
+  #app:not(.hidden)>.terminal-nav #navCollapseBtn>svg{flex:0 0 16px!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;transition:transform .2s}
+
+  /* Collapsed: icon rail */
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav{padding:12px 8px 10px!important;align-items:center!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav:before{content:"D’W"!important;width:100%;text-align:center!important;padding:8px 0 12px!important;margin:0 0 8px!important;font-size:14px!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav:after{content:"POS"!important;width:100%;text-align:center!important;margin:auto 0 0!important;padding:12px 0 2px!important;font-size:8px!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav button{flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;min-height:48px!important;max-height:48px!important;justify-content:center!important;padding:0!important;gap:0!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav .dw-nav-label{display:none!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav #navCollapseBtn{position:static!important;flex:0 0 28px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:28px!important;min-height:28px!important;max-height:28px!important;margin:0 0 6px!important}
+  #app.dw-nav-collapsed:not(.hidden)>.terminal-nav #navCollapseBtn>svg{transform:rotate(180deg)}
+}
+@media (min-width:601px) and (max-width:850px){
+  #app:not(.hidden)>.terminal-nav #navCollapseBtn{display:none!important}
+}
+@media (max-width:600px){
+  #app>.terminal-nav #navCollapseBtn{display:none!important}
+}
+
+/* ---- Page header: same look on every page ---- */
+#app .dw-page-head{
+  display:flex!important;flex-direction:row!important;align-items:flex-end!important;justify-content:space-between!important;
+  flex-wrap:wrap!important;gap:12px 18px!important;margin:0 0 18px!important;padding:4px 2px 0!important;min-height:0!important;
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important
+}
+#app .dw-page-head:before,#app .dw-page-head:after{display:none!important}
+#app .dw-page-head>div:first-child{min-width:0;flex:1 1 280px}
+#app .dw-eyebrow{display:block!important;margin:0 0 6px!important;padding:0!important;font-size:10px!important;line-height:1.3!important;font-weight:800!important;letter-spacing:2px!important;text-transform:uppercase!important;color:var(--dw-accent)!important;background:none!important}
+#app .dw-page-title{margin:0!important;padding:0!important;font-family:inherit!important;font-size:24px!important;line-height:1.2!important;font-weight:800!important;letter-spacing:.4px!important;text-transform:uppercase!important;color:var(--dw-text)!important;background:none!important;-webkit-text-fill-color:currentColor}
+#app .dw-page-sub{margin:6px 0 0!important;padding:0!important;font-size:13px!important;line-height:1.45!important;font-weight:400!important;letter-spacing:0!important;color:var(--dw-muted)!important}
+#app .dw-page-actions{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto!important}
+#app #queueCount.dw-page-actions{font-size:11px!important;font-weight:700!important;letter-spacing:.8px!important;color:var(--dw-muted)!important;padding-bottom:2px}
+#app .checklist-topbar .checklist-date-line span{margin-left:6px}
+#app #salesPage>.sales-terminal-heading{margin-bottom:12px!important;padding-top:4px!important}
+#app #salesPage>.sales-terminal-heading .dw-page-title{font-size:24px!important}
+@media (max-width:600px){
+  #app .dw-page-head{margin-bottom:12px!important}
+  #app .dw-page-title,#app #salesPage>.sales-terminal-heading .dw-page-title{font-size:20px!important}
+  #app .dw-page-actions{margin-left:0!important;justify-content:flex-start}
+}
+
+/* ---- Frames: no card inside a card ---- */
+#app #dailyChecklistPage,#app #dailyChecklistPrepPage{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+#app #inventoryPage .inv-shell{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+#app #historyPage>.panel,#app #reportPage>.panel{margin-top:0!important}
+
+/* ---- Attendance: cards had no inner padding (text touched the card edge) ---- */
+#app #employeeAttendancePage .panel{padding:20px!important;box-sizing:border-box!important}
+#app #employeeAttendancePage .panel .panel{padding:16px!important}
+#app #employeeAttendancePage .panel>h3:first-child{margin-top:0!important}
+
+/* ---- Daily Sales Report: date box and buttons on one line ---- */
+#app #reportPage .report-date-controls{align-items:end!important}
+#app #reportPage .report-date-controls>input,#app #reportPage .report-date-controls>button{margin:0!important;height:46px!important;min-height:46px!important;box-sizing:border-box!important}
+
+/* ---- Sales: remove the empty band between the category tabs and the products ---- */
+#app #salesPage #categoryTabs{margin-bottom:4px!important}
+#app #salesPage #products:not(:has(.product-group)){padding-top:0!important}
+</style>
 <style id="dw-light-theme">
 /* =====================================================================
    LIGHT THEME — GENERATED by tools/light-theme/build.mjs. DO NOT EDIT HERE.
    Edit app CSS or tools/light-theme/overrides.css, then: cd tools/light-theme && npm install && npm run build
-   216 rules / 358 declarations mapped from 14 style blocks.
+   214 rules / 353 declarations mapped from 15 style blocks.
    ===================================================================== */
 html[data-theme="light"] body {
     background: rgb(251,250,249);
@@ -3920,15 +3937,6 @@ html[data-theme="light"] #availabilitySettings .availability-item-name {
 html[data-theme="light"] #settingsModal>.panel>div:last-child {
     background: linear-gradient(180deg,rgba(250,249,247,0.92),rgb(250,249,247) 35%) !important
 }
-html[data-theme="light"] #app.sales-nav-compact > .terminal-nav {
-    background: rgb(250,249,246) !important;
-    border: 1px solid rgb(221,217,210) !important
-}
-html[data-theme="light"] #app.sales-nav-compact > .terminal-nav button {
-    border: 1px solid rgb(220,216,208) !important;
-    background: rgb(247,245,242) !important;
-    color: rgb(84,84,84) !important
-}
 html[data-theme="light"] #salesPage #products .product {
     border: 1px solid rgb(211,206,197) !important;
     background: rgb(246,244,240) !important;
@@ -4037,6 +4045,12 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 }
 
 </style>
+
+
+
+
+
+
 
 
 </head>
@@ -4324,9 +4338,9 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 <div id="app" class="hidden">
 
 <section id="queuePage" class="hidden">
-    <div class="row" style="align-items:center;justify-content:space-between">
-      <h3 style="margin:0">ORDER QUEUE</h3>
-      <span id="queueCount" class="small">NO PENDING ORDERS</span>
+    <div class="dw-page-head">
+      <div><p class="dw-eyebrow">D’ WINGS CAFE · KITCHEN</p><h2 class="dw-page-title">Order Queue</h2><p class="dw-page-sub">Orders waiting to be prepared and active UNLI tables.</p></div>
+      <span id="queueCount" class="small dw-page-actions">NO PENDING ORDERS</span>
     </div>
 
     <div id="queueIndicator" style="
@@ -4350,6 +4364,11 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 
 <div class="terminal-nav" style="display:none">
 
+  <!-- COLLAPSE / EXPAND SIDEBAR (state saved per device) -->
+  <button id="navCollapseBtn" type="button" class="dw-nav-collapse" title="Collapse menu" aria-label="Collapse menu" aria-expanded="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+  </button>
+
   <!-- OWNER DASHBOARD -->
   <button id="dashboardBtn" type="button" title="Owner Dashboard">
     <svg width="24" height="24" viewBox="0 0 24 24"
@@ -4360,7 +4379,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
       <rect x="13" y="10" width="8" height="11" rx="1.5"/>
       <rect x="3" y="13" width="8" height="8" rx="1.5"/>
     </svg>
-    DASHBOARD
+    <span class="dw-nav-label">DASHBOARD</span>
   </button>
 
   <!-- EMPLOYEE ATTENDANCE -->
@@ -4368,51 +4387,51 @@ html[data-theme="light"] #app>.terminal-nav button.active{
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
     </svg>
-    ATTENDANCE
+    <span class="dw-nav-label">ATTENDANCE</span>
   </button>
 
   <button id="dailyChecklistNavBtn" type="button" data-page="dailyChecklistPage" title="Daily Staff Checklist" aria-label="Daily Staff Checklist">
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 3.5v-1M16 3.5v-1M4 8h16M8 13l2.2 2.2L16 10"/>
     </svg>
-    DAILY STAFF CHECKLIST
+    <span class="dw-nav-label">DAILY CHECKLIST</span>
   </button>
 
   <!-- SALES -->
-  <button class="active" data-page="salesPage">
+  <button class="active" data-page="salesPage" type="button" title="Sales Terminal" aria-label="Sales Terminal">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="9" cy="21" r="1"/>
       <circle cx="20" cy="21" r="1"/>
       <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
     </svg>
-    SALES
+    <span class="dw-nav-label">SALES</span>
   </button>
 
   <!-- ORDER QUEUE -->
-  <button data-page="queuePage">
+  <button data-page="queuePage" type="button" title="Order Queue" aria-label="Order Queue">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="4" y="3" width="16" height="18" rx="2"/>
       <path d="M9 3V2h6v1M8 9h8M8 13h8M8 17h5"/>
     </svg>
-    ORDER QUEUE
+    <span class="dw-nav-label">ORDER QUEUE</span>
   </button>
 
   <!-- ORDER HISTORY -->
-  <button data-page="historyPage">
+  <button data-page="historyPage" type="button" title="Order History" aria-label="Order History">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
       <path d="M3 3v5h5M12 7v5l3 2"/>
     </svg>
-    ORDER HISTORY
+    <span class="dw-nav-label">ORDER HISTORY</span>
   </button>
 
   <!-- DAILY SALES REPORT -->
-  <button data-page="reportPage">
+  <button data-page="reportPage" type="button" title="Daily Sales Report" aria-label="Daily Sales Report">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M3 3v18h18"/>
       <path d="M18 17V9M13 17V5M8 17v-3"/>
     </svg>
-    DAILY SALES REPORT
+    <span class="dw-nav-label">SALES REPORT</span>
   </button>
 
   <button data-page="inventoryPage" id="inventoryBtn" type="button" title="Inventory & Recipe Costing" aria-label="Inventory & Costing">
@@ -4420,7 +4439,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
       <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/>
       <path d="M3.5 7.8 12 12l8.5-4.2M12 12v8.5M8 5l9 4.2M8 14.2l2.2 1.1M15.5 13.8v3.1"/>
     </svg>
-    <span>INVENTORY &amp; COSTING</span>
+    <span class="dw-nav-label">INVENTORY</span>
   </button>
 
   <!-- SETTINGS -->
@@ -4429,7 +4448,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
       <circle cx="12" cy="12" r="3"/>
       <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.03a1.7 1.7 0 0 0-1.78.34l-.07.06h-3.4l-.03-.09a1.7 1.7 0 0 0-1.3-1.23l-.1-.02-1.7-2.94.07-.07A1.7 1.7 0 0 0 9.9 14l-.02-.1v-3.4l.09-.03a1.7 1.7 0 0 0 1.23-1.3l.02-.1 2.94-1.7.07.07a1.7 1.7 0 0 0 1.88.34l.06-.06 2.94 1.7-.03.09a1.7 1.7 0 0 0 .34 1.78l.06.07v3.4z" transform="translate(-1.5 -1.5) scale(1.125)"/>
     </svg>
-    SETTINGS
+    <span class="dw-nav-label">SETTINGS</span>
   </button>
 
   <!-- THEME (light / dark) -->
@@ -4440,7 +4459,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
     <svg class="dw-icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
     </svg>
-    <span data-dw-theme-label>LIGHT MODE</span>
+    <span class="dw-nav-label" data-dw-theme-label>LIGHT MODE</span>
   </button>
 
   <!-- LOGOUT -->
@@ -4448,7 +4467,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
     </svg>
-    LOG OUT
+    <span class="dw-nav-label">LOG OUT</span>
   </button>
 
 </div>
@@ -4456,9 +4475,9 @@ html[data-theme="light"] #app>.terminal-nav button.active{
   
 
 <section id="dailyChecklistPage" class="hidden daily-checklist-page">
-  <div class="checklist-topbar">
-    <div class="checklist-brand-block"><div class="checklist-eyebrow">D’ WINGS CAFE · TEAM WORKSPACE</div><h2>DAILY STAFF CHECKLIST</h2><div class="checklist-date-line">Your shift preparation at a glance <span id="dailyChecklistDateLabel">TODAY’S CHECKLIST</span></div></div>
-    <div class="checklist-actions">
+  <div class="checklist-topbar dw-page-head">
+    <div class="checklist-brand-block"><p class="dw-eyebrow">D’ WINGS CAFE · TEAM WORKSPACE</p><h2 class="dw-page-title">Daily Staff Checklist</h2><div class="checklist-date-line dw-page-sub">Your shift preparation at a glance <span id="dailyChecklistDateLabel">TODAY’S CHECKLIST</span></div></div>
+    <div class="checklist-actions dw-page-actions">
       <button type="button" id="checklistHistoryBtn" class="secondary" aria-expanded="false">CHECKLIST HISTORY</button>
       <button type="button" id="prepareTomorrowBtn" class="secondary">PREPARE TOMORROW'S LIST</button>
       <button type="button" id="refreshDailyChecklistBtn" class="secondary">REFRESH</button>
@@ -4481,7 +4500,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 </section>
 
 <section id="dailyChecklistPrepPage" class="hidden daily-checklist-prep-page">
-  <div class="checklist-topbar"><div><h2>PREPARE TOMORROW'S CHECKLIST</h2><div class="small">Select only sauces that need preparation.</div></div><button type="button" id="backToDailyChecklistBtn" class="secondary">BACK TO CHECKLIST</button></div>
+  <div class="checklist-topbar dw-page-head"><div><p class="dw-eyebrow">D’ WINGS CAFE · TEAM WORKSPACE</p><h2 class="dw-page-title">Prepare Tomorrow’s Checklist</h2><p class="dw-page-sub">Select only sauces that need preparation.</p></div><button type="button" id="backToDailyChecklistBtn" class="secondary">BACK TO CHECKLIST</button></div>
   <section class="checklist-section"><h3>1. SELECT SAUCE FLAVORS</h3><p class="checklist-section-subtitle">Choose any number from 0 to 15. Leave sauces unselected if stock is sufficient.</p><div id="cashierSauceSelectionGrid" class="cashier-flavor-grid"></div></section>
   <section class="checklist-section"><h3>2. STORE PREPARATION CHECKLIST</h3><p class="checklist-section-subtitle">All 10 default tasks are included. You may add extra tasks.</p><div id="cashierDefaultTaskList" class="prep-task-list"></div><div class="prep-add-row"><input id="additionalTaskInput" type="text" maxlength="100" placeholder="Enter additional task"><button type="button" id="addAdditionalTaskBtn">ADD ANOTHER TASK</button></div><div id="cashierAdditionalTaskList" class="prep-task-list"></div></section>
   <section class="checklist-section"><h3>3. TO-BUY LIST</h3><p class="checklist-section-subtitle">Enter item names only. No quantity or unit.</p><div class="prep-add-row"><input id="toBuyItemInput" type="text" maxlength="100" placeholder="Enter item name"><button type="button" id="addToBuyItemBtn">ADD ITEM</button></div><div id="cashierToBuyList" class="prep-buy-list"></div></section>
@@ -4499,7 +4518,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 
 <section id="salesPage" class="hidden">
   <div class="row sales-terminal-heading" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-    <h2>Sales Terminal</h2>
+    <h2 class="dw-page-title">Sales Terminal</h2>
     <button
       type="button"
       id="manualOrderModeBtn"
@@ -4690,6 +4709,7 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 
 <!-- STAFF MANAGEMENT CENTER -->
 <section id="employeeAttendancePage" class="hidden">
+  <div class="dw-page-head"><div><p class="dw-eyebrow">D’ WINGS CAFE · TEAM</p><h2 class="dw-page-title">Attendance &amp; Schedule</h2><p class="dw-page-sub">Time in / time out, weekly schedule and staff records.</p></div></div>
   <div class="staff-center-grid">
 
     <!-- LEFT COLUMN -->
@@ -4911,9 +4931,9 @@ html[data-theme="light"] #app>.terminal-nav button.active{
   
 
 <section id="historyPage" class="hidden">
+  <div class="dw-page-head"><div><p class="dw-eyebrow">D’ WINGS CAFE · RECORDS</p><h2 class="dw-page-title">Order History</h2><p class="dw-page-sub">Look up past orders by date, order number or item.</p></div></div>
   <!-- ORDER HISTORY -->
   <div class="panel">
-    <h3>ORDER HISTORY</h3>
 
 <button id="orderHistoryBtn" class="secondary" style="
   display:block;
@@ -4961,8 +4981,9 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 </section>
 
 
-<section id="reportPage" class="hidden"><div class="panel daily-report-shell">
-<div class="daily-report-heading"><p class="report-eyebrow">OWNER • ANALYTICS</p><h2>Daily Sales</h2><p class="report-muted">A clear snapshot of store performance.</p></div>
+<section id="reportPage" class="hidden">
+<div class="dw-page-head"><div><p class="dw-eyebrow">D’ WINGS CAFE · OWNER ANALYTICS</p><h2 class="dw-page-title">Daily Sales Report</h2><p class="dw-page-sub">A clear snapshot of store performance.</p></div></div>
+<div class="panel daily-report-shell">
 <div class="report-date-controls"><label for="reportDate">REPORT DATE</label><input type="date" id="reportDate"><button id="viewReportBtn" class="secondary">VIEW REPORT</button><button id="toggleSalesVisibility" class="secondary">SHOW AMOUNTS</button></div>
 <div id="dailyReport" class="daily-report-content"></div>
 <div class="payment-summary"><div class="payment-heading"><span>PAYMENT BREAKDOWN</span><span class="report-muted">Collected today</span></div><div class="payment-grid"><div class="payment-card"><span>CASH</span><strong class="total" id="summaryCash">₱0.00</strong></div><div class="payment-card"><span>GCASH</span><strong class="total" id="summaryGCash">₱0.00</strong></div><div class="payment-card"><span>PAYMAYA</span><strong class="total" id="summaryPayMaya">₱0.00</strong></div></div></div>
@@ -4971,8 +4992,8 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 
 <section id="inventoryPage" class="hidden">
  <div class="inv-shell">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-   <div><div class="inv-eyebrow">D’ WINGS CAFE · OWNER CONTROL</div><h2 class="inv-title">Inventory & Recipe Costing</h2><div class="inv-muted">Ingredient stock, purchase prices and automatic menu costing</div></div>
+  <div class="dw-page-head">
+   <div><p class="dw-eyebrow">D’ WINGS CAFE · OWNER CONTROL</p><h2 class="dw-page-title">Inventory &amp; Recipe Costing</h2><p class="dw-page-sub">Ingredient stock, purchase prices and automatic menu costing.</p></div>
    <span style="font-size:10px;color:#e6c47d;border:1px solid #80643a;padding:7px 10px;border-radius:20px">OWNER ONLY</span>
   </div>
   <div class="inv-grid">
@@ -5029,11 +5050,11 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 
 <section id="dashboardPage" class="hidden">
 
-  <div class="panel dashboard-hero">
+  <div class="dashboard-hero dw-page-head">
     <div>
-      <p class="dashboard-eyebrow">D' WINGS CAFE</p>
-      <h2>OWNER DASHBOARD</h2>
-      <p class="small">Business performance at a glance</p>
+      <p class="dw-eyebrow">D’ WINGS CAFE · OWNER</p>
+      <h2 class="dw-page-title">Owner Dashboard</h2>
+      <p class="dw-page-sub">Business performance at a glance.</p>
     </div>
     <div class="dashboard-live-indicator"><span></span> LIVE OVERVIEW</div>
   </div>
@@ -14637,7 +14658,6 @@ const cashierDefaultPage = String(currentUserRole || "").toLowerCase() === "cash
 document.getElementById("salesPage").classList.toggle("hidden", cashierDefaultPage);
 document.getElementById("dailyChecklistPage").classList.toggle("hidden", !cashierDefaultPage);
 document.getElementById("dailyChecklistPrepPage").classList.add("hidden");
-document.getElementById("app").classList.toggle("sales-nav-compact", !cashierDefaultPage);
 cartPanelManuallyClosed = false;
 
 document.querySelector(".terminal-nav").style.display = "grid";
@@ -14829,6 +14849,9 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
   button.addEventListener("click",()=>{
 
     const target = button.dataset.page;
+    // Buttons without data-page (Dashboard, Attendance, Settings, theme, collapse, logout)
+    // have their own handlers. Without this guard they hid every page (blank screen behind Settings).
+    if(!target) return;
 
     [
       "salesPage",
@@ -14853,7 +14876,6 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
     document.querySelectorAll(".terminal-nav button").forEach(navButton=>{
       navButton.classList.toggle("active", navButton === button);
     });
-    document.getElementById("app").classList.toggle("sales-nav-compact", target === "salesPage");
 
     if(target === "employeeAttendancePage"){
       loadTodayAttendance();
@@ -14886,11 +14908,7 @@ document.getElementById("employeeAttendanceBtn").addEventListener("click", () =>
   });
 
   document.getElementById("employeeAttendancePage").classList.remove("hidden");
-  document.getElementById("app").classList.remove("sales-nav-compact");
 
-  document.querySelectorAll(".terminal-nav button").forEach(button => {
-    button.classList.remove("active");
-  });
 
   loadTodayAttendance();
   loadScheduleEmployees();
@@ -14918,7 +14936,6 @@ document.getElementById("dashboardBtn").addEventListener("click", async () => {
   });
 
 document.getElementById("dashboardPage").classList.remove("hidden");
-document.getElementById("app").classList.remove("sales-nav-compact");
 window.scrollTo(0, 0);
 loadDashboardPayroll();
 // These all-time rankings load once when the owner opens the dashboard.
@@ -14927,9 +14944,6 @@ loadDashboardRankings();
 await loadDashboardPayslips();
 startDashboardRealtime();
 
-document.querySelectorAll(".terminal-nav button").forEach(button => {
-  button.classList.remove("active");
-});
 
 });
 document.getElementById("discount").addEventListener("change", renderCart);
@@ -15865,14 +15879,13 @@ function dwCloseRecipe(){document.getElementById("recipePopup").classList.add("h
 function dwOpenDailyChecklist(date=dwSelectedChecklistDate||dwChecklistManilaDate()){
   ["salesPage","queuePage","historyPage","reportPage","dashboardPage","employeeAttendancePage","inventoryPage","dailyChecklistPrepPage"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
   document.getElementById("dailyChecklistPage").classList.remove("hidden");
-  document.getElementById("app").classList.remove("sales-nav-compact");
   document.querySelectorAll(".terminal-nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="dailyChecklistPage"));
   dwLoadDailyChecklist(date);
 }
 function dwOpenPrepPage(){
   if(!["owner","cashier"].includes(String(currentUserRole||"").toLowerCase())){alert("You do not have permission to prepare the checklist.");return;}
   ["salesPage","queuePage","historyPage","reportPage","dashboardPage","employeeAttendancePage","inventoryPage","dailyChecklistPage"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
-  document.getElementById("dailyChecklistPrepPage").classList.remove("hidden");document.getElementById("app").classList.remove("sales-nav-compact");
+  document.getElementById("dailyChecklistPrepPage").classList.remove("hidden");
   document.querySelectorAll(".terminal-nav button[data-page]").forEach(b=>b.classList.remove("active"));
   dwLoadPrepDraft();
 }
@@ -15992,6 +16005,65 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
+</script>
+<script id="dw-shell-nav">
+// Sidebar: collapse/expand (saved per device) and a single source of truth for
+// which menu item is highlighted (whatever page is visible, whichever handler opened it).
+(function(){
+  var app = document.getElementById("app");
+  var nav = app && app.querySelector(".terminal-nav");
+  if(!nav) return;
+  var KEY = "dw-nav-collapsed";
+  var btn = document.getElementById("navCollapseBtn");
+  var narrow = window.matchMedia("(min-width:601px) and (max-width:850px)");
+
+  function saved(){ try { return localStorage.getItem(KEY); } catch(e){ return null; } }
+  function apply(){
+    var pref = saved();
+    var collapsed = narrow.matches || (pref === null ? window.innerWidth < 1100 : pref === "1");
+    app.classList.toggle("dw-nav-collapsed", collapsed);
+    if(btn){
+      var label = collapsed ? "Expand menu" : "Collapse menu";
+      btn.title = label; btn.setAttribute("aria-label", label);
+      btn.setAttribute("aria-expanded", String(!collapsed));
+    }
+  }
+  apply();
+  if(narrow.addEventListener) narrow.addEventListener("change", apply);
+  if(btn){
+    // Capture phase so the generic page-navigation handler never sees this click.
+    btn.addEventListener("click", function(e){
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { localStorage.setItem(KEY, app.classList.contains("dw-nav-collapsed") ? "0" : "1"); } catch(err){}
+      apply();
+    }, true);
+  }
+
+  var PAGE_BUTTON = {
+    dashboardPage: "#dashboardBtn",
+    employeeAttendancePage: "#employeeAttendanceBtn",
+    dailyChecklistPrepPage: '[data-page="dailyChecklistPage"]'
+  };
+  function syncActive(){
+    var page = null;
+    for(var i = 0; i < app.children.length; i++){
+      var el = app.children[i];
+      if(el.tagName === "SECTION" && !el.classList.contains("hidden")){ page = el; break; }
+    }
+    if(!page) return;
+    var target = nav.querySelector(PAGE_BUTTON[page.id] || '[data-page="' + page.id + '"]');
+    nav.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b === target); });
+  }
+  var queued = false;
+  var observer = new MutationObserver(function(){
+    if(queued) return; queued = true;
+    requestAnimationFrame(function(){ queued = false; syncActive(); });
+  });
+  for(var i = 0; i < app.children.length; i++){
+    if(app.children[i].tagName === "SECTION") observer.observe(app.children[i], { attributes:true, attributeFilter:["class"] });
+  }
+  syncActive();
+})();
 </script>
 </body>
 </html>
