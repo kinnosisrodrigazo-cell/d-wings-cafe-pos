@@ -4246,6 +4246,36 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
   </div>
 </div>
 
+<style id="dwSaleProcessingStyles">
+  @keyframes dwSalePop { 0% { transform:scale(.82); opacity:0; } 70% { transform:scale(1.035); opacity:1; } 100% { transform:scale(1); opacity:1; } }
+  @keyframes dwSaleGlow { 0%,100% { box-shadow:0 0 12px rgba(54,207,255,.22), inset 0 0 10px rgba(54,207,255,.08); } 50% { box-shadow:0 0 28px rgba(54,207,255,.55), inset 0 0 18px rgba(54,207,255,.18); } }
+  @keyframes dwSaleShimmer { 0% { transform:translateX(-130%) skewX(-20deg); } 100% { transform:translateX(340%) skewX(-20deg); } }
+  .dw-transaction-screen { text-align:center; padding:20px 12px 16px; color:#fff; background:radial-gradient(ellipse at 50% 0%,rgba(32,105,145,.25),transparent 65%),#071426; border:1px solid rgba(74,190,235,.22); border-radius:18px; overflow:hidden; animation:dwSalePop .45s ease-out both; }
+  .dw-transaction-brand { color:#65dfff; font-size:11px; font-weight:900; letter-spacing:2.6px; text-transform:uppercase; }
+  .dw-transaction-active { display:inline-block; margin-top:8px; padding:4px 10px; border:1px solid rgba(101,223,255,.35); border-radius:30px; color:#9ceaff; font-size:9px; font-weight:800; letter-spacing:1.5px; }
+  .dw-transaction-heading { margin:10px 0 13px; color:#fff; font-size:clamp(16px,3.6vw,20px); font-weight:900; letter-spacing:2px; }
+  .dw-transaction-capsule { position:relative; width:100%; height:58px; padding:4px; overflow:hidden; border-radius:999px; background:#102b42; border:1px solid rgba(76,199,245,.35); animation:dwSaleGlow 1.8s ease-in-out infinite; }
+  .dw-transaction-fill { position:absolute; inset:4px auto 4px 4px; width:0; max-width:calc(100% - 8px); border-radius:999px; background:linear-gradient(90deg,#087a3d 0%,#16c765 58%,#8dffb7 100%); box-shadow:0 0 20px rgba(22,199,101,.78); transition:width 3s linear; }
+  .dw-transaction-fill::after { content:""; position:absolute; top:0; bottom:0; left:0; width:38%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.82),transparent); animation:dwSaleShimmer 1.15s linear infinite; }
+  .dw-transaction-complete .dw-transaction-fill { width:calc(100% - 8px); background:linear-gradient(90deg,#087a3d 0%,#16c765 58%,#8dffb7 100%); }
+  .dw-transaction-complete .dw-transaction-fill::after { animation:none; opacity:0; }
+  .dw-transaction-capsule-label { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; padding:0 10px; color:#42e58b; font-size:clamp(15px,3.7vw,20px); font-weight:1000; letter-spacing:1.2px; text-shadow:0 1px 8px rgba(4,12,24,.55); opacity:0; transform:scale(.88); transition:opacity .3s ease .2s,transform .3s ease .2s; }
+  .dw-transaction-complete .dw-transaction-capsule-label { opacity:1; transform:scale(1); }
+  .dw-transaction-stages { display:flex; justify-content:space-between; gap:6px; margin:12px 2px 17px; color:#6fc9e9; font-size:9px; font-weight:800; letter-spacing:1px; }
+  .dw-transaction-stages span { flex:1; }
+  .dw-transaction-stages span:nth-child(2) { text-align:center; }
+  .dw-transaction-stages span:last-child { text-align:right; }
+  .dw-transaction-secured { margin:15px 0 0; color:#fff; font-size:17px; font-weight:900; letter-spacing:1.8px; }
+  .dw-transaction-next { margin:7px 0 0; color:#8bcfe8; font-size:10px; font-weight:700; letter-spacing:1.6px; }
+  .dw-sale-order-number { color:#8bdcff; font-size:16px; font-weight:800; margin-top:9px; }
+  .dw-sale-error { color:#ff8585; font-weight:700; text-align:center; padding:12px; }
+  .dw-sale-action-row { display:flex; align-items:stretch; gap:10px; width:100%; margin:12px 0 2px; }
+  .dw-sale-action-row button { flex:1 1 0; width:50%; min-width:0; min-height:48px; margin:0; border-radius:10px; font-weight:900; letter-spacing:.7px; font-size:clamp(11px,2.8vw,14px); white-space:nowrap; }
+  #printReceiptBtn.dw-action-print { border:1px solid #8ceaff; background:linear-gradient(135deg,#36cfff 0%,#b9f2ff 100%); color:#071426; box-shadow:0 4px 14px rgba(54,207,255,.2); }
+  #newOrderBtn.dw-action-new { border:1px solid #ff8da0; background:linear-gradient(135deg,#ff718b 0%,#ffb0bd 100%); color:#071426; box-shadow:0 4px 14px rgba(255,113,139,.18); }
+  @media(max-width:360px) { .dw-sale-action-row { gap:7px; } .dw-sale-action-row button { letter-spacing:0; font-size:10px; } }
+</style>
+
 <!-- EXISTING CHECKOUT POPUP -->
 <div id="checkoutModal" class="hidden" style="
   position:fixed;
@@ -12277,7 +12307,7 @@ async function saveSale(){
       await dwPutOfflineSale({id:offlineId,orderDate:today,savedAt:Date.now(),sale:offlineSale});
       saleSaved = true;
       lastSavedSaleForPrint = {...offlineSale,orderNumber:"OFFLINE"};
-      document.getElementById("checkoutMessage").textContent = "SALE SAVED ON THIS TABLET — OFFLINE. WILL SYNC WHEN INTERNET RETURNS. REF: " + offlineId.slice(0,8).toUpperCase();
+      document.getElementById("checkoutMessage").innerHTML = '<div class="dw-sale-success"><div class="dw-sale-success-mark">✓</div><div class="dw-sale-success-title">SAVED OFFLINE</div><div class="dw-sale-order-number">REF: ' + offlineId.slice(0,8).toUpperCase() + '</div><p>Saved on this tablet. It will sync when internet returns.</p></div>';
       document.getElementById("checkoutButtons").classList.add("hidden");
       document.getElementById("printReceiptBtn").classList.remove("hidden");
       document.getElementById("newOrderBtn").classList.remove("hidden");
@@ -12377,20 +12407,34 @@ customNotes: item.customNotes || ""
     saleSaved = true;
     lastSavedSaleForPrint = { ...sale, orderNumber };
 
-    document.getElementById("checkoutMessage").textContent =
-      (manualOrderMode
-        ? "MANUAL ORDER SAVED FOR " + today + "! ORDER #"
-        : "SALE SUCCESSFULLY SAVED! ORDER #") + orderNumber;
+    document.getElementById("checkoutMessage").innerHTML =
+      '<div class="dw-transaction-screen dw-transaction-success-pending">' +
+        '<div class="dw-transaction-brand">D’ WINGS CAFE</div>' +
+        '<div class="dw-transaction-heading">TRANSACTION</div>' +
+        '<div class="dw-transaction-capsule"><div class="dw-transaction-fill"></div><div class="dw-transaction-capsule-label">✓ ORDER COMPLETE</div></div>' +
+        '<div class="dw-transaction-stages"><span>INITIALIZING</span><span>VERIFYING</span><span>COMPLETING</span></div>' +
+        '<div class="dw-sale-order-number">ORDER #' + orderNumber + '</div>' +
+      '</div>';
 
     document.getElementById("checkoutButtons").classList.add("hidden");
-    document.getElementById("printReceiptBtn").classList.remove("hidden");
-    document.getElementById("newOrderBtn").classList.remove("hidden");
+    document.getElementById("printReceiptBtn").classList.add("hidden");
+    document.getElementById("newOrderBtn").classList.add("hidden");
+    const successScreen = document.querySelector("#checkoutMessage .dw-transaction-screen");
+    requestAnimationFrame(() => {
+      const successFill = successScreen && successScreen.querySelector(".dw-transaction-fill");
+      if (successFill) successFill.style.width = "calc(100% - 8px)";
+    });
+    setTimeout(() => {
+      if (successScreen) successScreen.classList.add("dw-transaction-complete");
+      document.getElementById("printReceiptBtn").classList.remove("hidden");
+      document.getElementById("newOrderBtn").classList.remove("hidden");
+    }, 3000);
 
   }catch(error){
     console.error("Sale saving error:",error);
 
-    document.getElementById("checkoutMessage").textContent =
-      "Unable to save sale. Please try again.";
+    document.getElementById("checkoutMessage").innerHTML =
+      '<div class="dw-sale-error">SAVE FAILED — Unable to save sale. Please try again.</div>';
   }finally{
     isSavingSale = false;
   }
@@ -14169,13 +14213,14 @@ ${item.flavors?.length ? `
   </button>
 </div>
 
-<button id="printReceiptBtn" class="hidden" type="button" style="width:100%;margin:8px 0;background:#168b45;color:#fff">
-  PRINT RECEIPT
-</button>
-
-<button id="newOrderBtn" class="hidden" style="width:100%">
-  NEW ORDER
-</button>
+<div class="dw-sale-action-row">
+  <button id="printReceiptBtn" class="hidden dw-action-print" type="button">
+    PRINT RECEIPT
+  </button>
+  <button id="newOrderBtn" class="hidden dw-action-new" type="button">
+    NEW ORDER
+  </button>
+</div>
 
     <div class="row">
       <strong>Payment</strong>
@@ -14231,14 +14276,26 @@ ${item.flavors?.length ? `
   document.getElementById("confirmCheckout").onclick=async()=>{
   if(isSavingSale || saleSaved) return;
 
-  document.getElementById("confirmCheckout").disabled = true;
-  document.getElementById("checkoutMessage").textContent =
-    "Saving sale...";
+  const confirmButton = document.getElementById("confirmCheckout");
+  confirmButton.disabled = true;
+  confirmButton.textContent = "PROCESSING...";
+  confirmButton.style.opacity = ".75";
+  confirmButton.style.cursor = "wait";
+  document.getElementById("checkoutMessage").innerHTML =
+    '<div class="dw-transaction-screen dw-transaction-loading">' +
+      '<div class="dw-transaction-brand">D’ WINGS CAFE</div>' +
+      '<div class="dw-transaction-heading">TRANSACTION</div>' +
+      '<div class="dw-transaction-capsule"><div class="dw-transaction-fill" style="width:88%;transition:width 2.8s cubic-bezier(.15,.7,.25,1)"></div></div>' +
+      '<div class="dw-transaction-stages"><span>INITIALIZING</span><span>VERIFYING</span><span>COMPLETING</span></div>' +
+    '</div>';
 
   await saveSale();
 
-   if(!saleSaved){
-    document.getElementById("confirmCheckout").disabled = false;
+  if(!saleSaved){
+    confirmButton.disabled = false;
+    confirmButton.textContent = "CONFIRM SALE";
+    confirmButton.style.opacity = "1";
+    confirmButton.style.cursor = "pointer";
   }
 };
 
