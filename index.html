@@ -3184,6 +3184,51 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
 #app #inventoryPage .inv-shell{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
 #app #historyPage>.panel,#app #reportPage>.panel{margin-top:0!important}
 
+/* ---- Cards: default inner padding. Many cards had none, so text touched the frame
+   (dashboard payroll cards, product pop-up, ...). :where() has zero specificity, so any
+   card that already sets its own padding keeps it. ---- */
+:where(.panel){padding:18px;box-sizing:border-box}
+
+/* ---- Checkboxes / radios: the global input{padding:13px} made them 28px wide, spilling
+   over their labels (e.g. Settings > Product availability). ---- */
+input[type=checkbox],input[type=radio]{padding:0;box-sizing:border-box}
+#availabilitySettings .availability-item{grid-template-columns:18px minmax(0,1fr) auto!important;gap:10px!important}
+#availabilitySettings .availability-item input{width:18px!important;height:18px!important;min-width:18px!important;padding:0!important;margin:0!important;accent-color:var(--dw-accent)}
+
+/* ---- Dashboard: even spacing between sections (they touched), no card inside a card,
+   equal-height bottom cards, status words don’t break ---- */
+#app #dashboardPage>:not(.dw-page-head){margin-top:0!important;margin-bottom:16px!important}
+#app #dashboardPage .dashboard-payroll-profit-grid{gap:16px!important}
+#app #dashboardPage .dashboard-payroll-profit-grid>div{gap:16px!important;align-content:start}
+#app #dashboardDailyPayroll>.panel,#app #dashboardWeeklyPayroll>.panel,#app #dashboardDailyProfit>.panel,#app #dashboardWeeklyProfit>.panel{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#app #dashboardPage .dashboard-ranking-grid{align-items:stretch!important;gap:16px!important}
+@media (min-width:601px){
+  /* Best sellers + top customers side by side; recent orders (5 columns) gets a full-width row */
+  #app #dashboardPage .dashboard-ranking-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #app #dashboardPage .dashboard-ranking-grid>.panel:has(#dashboardRecentOrders){grid-column:1 / -1;order:3}
+}
+#app #dashboardPage .dashboard-ranking-grid td:last-child,#app #dashboardPage .dashboard-ranking-grid th:last-child{white-space:nowrap}
+
+/* ---- Order History: header columns match the rows, roomier rows, styled filters ---- */
+#app #orderHistory .order-history-head,#app #orderHistory .order-list-card{display:grid!important;grid-template-columns:110px 110px 130px minmax(300px,1fr) 120px!important;column-gap:12px!important;padding:12px 14px!important}
+#app #orderHistory .order-history-head{padding-top:8px!important;padding-bottom:8px!important;letter-spacing:.8px}
+#app #historyPage #historyDateFilter,#app #historyPage #historyCustomDate{height:46px!important;padding:0 14px!important;border-radius:12px!important;border:1px solid var(--dw-line)!important;background:var(--dw-surface)!important;color:var(--dw-text)!important;font:inherit;font-size:14px!important;box-sizing:border-box!important}
+#app #historyPage .history-filter{background:transparent!important;color:var(--dw-muted)!important;border:1px solid var(--dw-line)!important;border-radius:999px!important;padding:9px 18px!important;font-size:12px!important;font-weight:800!important;letter-spacing:.8px!important;box-shadow:none!important}
+#app #historyPage .history-filter:hover{color:var(--dw-text)!important;border-color:var(--dw-muted)!important}
+#app #historyPage .history-filter.active{background:var(--dw-accent)!important;border-color:var(--dw-accent)!important;color:#1b1406!important}
+@media (max-width:900px){#app #orderHistory .order-history-head,#app #orderHistory .order-list-card{grid-template-columns:90px 80px 100px minmax(200px,1fr) 100px!important;column-gap:8px!important;padding:10px!important}}
+
+/* ---- Inventory forms: fields and the action button share one height and baseline ---- */
+#app #inventoryPage .inv-formgrid{align-items:end!important}
+#app #inventoryPage .inv-formgrid input,#app #inventoryPage .inv-formgrid select,#app #inventoryPage .inv-formgrid .inv-action{height:42px!important;min-height:42px!important;margin:0!important;box-sizing:border-box!important}
+
+/* ---- Prepare checklist: checkbox centred with the sauce name ---- */
+#app .cashier-flavor-card label{width:100%}
+#app .cashier-flavor-card input{margin:0!important}
+
+/* ---- Product pop-up: notes box in the app font (was monospace) ---- */
+#flavorModal textarea{font-family:inherit!important;font-size:14px}
+
 /* ---- Attendance: cards had no inner padding (text touched the card edge) ---- */
 #app #employeeAttendancePage .panel{padding:20px!important;box-sizing:border-box!important}
 #app #employeeAttendancePage .panel .panel{padding:16px!important}
@@ -4045,6 +4090,13 @@ html[data-theme="light"] #app>.terminal-nav button.active{
 }
 
 </style>
+
+
+
+
+
+
+
 
 
 
@@ -7817,7 +7869,7 @@ async function loadOrderHistory(){
 
 
 historyEl.innerHTML = `
-  <div style="
+  <div class="order-history-head" style="
     display:grid;
     grid-template-columns: 12% 12% 14% 42% 20%;
     gap:4px;
@@ -8211,7 +8263,9 @@ async function loadDashboardOrdersChart(){
         responsive:true,
         maintainAspectRatio:false,
         plugins:{
-          legend:{display:false}
+          legend:{display:false},
+          // Count inside the top of each bar, readable on the gold bars; hidden for zero days.
+          datalabels:{color:"#2a1d05",font:{weight:"bold",size:12},anchor:"end",align:"start",offset:6,display:ctx=>!ctx.dataset||Number(ctx.dataset.data[ctx.dataIndex])>0}
         },
         scales:{
           y:{
@@ -8735,27 +8789,27 @@ const performanceValueLabels = {
 
     ctx.save();
     ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
     ctx.font = "bold 10px Arial";
+    // Label colors follow the bar colors (Sales green, Expenses red, Profit lime),
+    // in a shade that stays readable on the dark or light background.
+    const light = document.documentElement.dataset.theme === "light";
+    const colors = light ? ["#15803d", "#dc2626", "#4d7c0f"] : ["#4ade80", "#ff7b7b", "#c5e05a"];
 
     chart.data.datasets.forEach((dataset, datasetIndex) => {
       const meta = chart.getDatasetMeta(datasetIndex);
+      if (meta.hidden) return;
 
       meta.data.forEach((bar, index) => {
         const value = Number(dataset.data[index]) || 0;
+        if (!value) return; // no "₱0" clutter on days without data
 
-        const color = [
-          "#60A5FA",
-          "#FB923C",
-          "#4ADE80"
-        ][datasetIndex];
-
-        ctx.fillStyle = color;
-
+        ctx.fillStyle = colors[datasetIndex] || "#cbd5e1";
+        // Positive: above the bar. Negative: below the bar (it used to sit inside it).
+        ctx.textBaseline = value < 0 ? "top" : "bottom";
         ctx.fillText(
           "₱" + value.toLocaleString("en-PH"),
           bar.x,
-          bar.y - 5
+          value < 0 ? bar.y + 4 : bar.y - 5
         );
       });
     });
@@ -8813,6 +8867,9 @@ options:{
   maintainAspectRatio:false,
 
   plugins:{
+    // Values are already drawn above each bar (performanceValueLabels); the default
+    // in-bar labels duplicated them and overlapped.
+    datalabels:{display:false},
     legend:{
       display:true,
       position:"bottom",
@@ -8955,7 +9012,7 @@ async function loadDashboardMonthlyComparison(){
         {type:"bar",label:"Sales",data:monthly.map(m=>m.sales),backgroundColor:"rgba(214,173,85,.78)",borderColor:"#d6ad55",borderWidth:1,borderRadius:7,borderSkipped:false,yAxisID:"y",maxBarThickness:34},
         {type:"line",label:"Estimated Profit",data:monthly.map(m=>m.profit),borderColor:"#55c995",backgroundColor:"rgba(85,201,149,.13)",pointBackgroundColor:"#55c995",pointBorderColor:"#10141c",pointBorderWidth:2,pointRadius:4,pointHoverRadius:6,tension:.35,fill:true,yAxisID:"y"}
       ]},
-      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",align:"end",labels:{color:"#c6cfda",usePointStyle:true,boxWidth:8,boxHeight:8,padding:18,font:{size:11}}},tooltip:{backgroundColor:"#171d28",titleColor:"#fff",bodyColor:"#dce2ea",borderColor:"#354153",borderWidth:1,padding:12,callbacks:{label:ctx=>`${ctx.dataset.label}: ${pesoValue(ctx.parsed.y)}`}}},scales:{x:{grid:{display:false},ticks:{color:"#9ca8b8",font:{size:10}}},y:{beginAtZero:false,grid:{color:"rgba(148,163,184,.12)"},ticks:{color:"#9ca8b8",callback:value=>"₱"+Number(value).toLocaleString("en-PH")}}}}
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{datalabels:{display:false},legend:{position:"top",align:"end",labels:{color:"#c6cfda",usePointStyle:true,boxWidth:8,boxHeight:8,padding:18,font:{size:11}}},tooltip:{backgroundColor:"#171d28",titleColor:"#fff",bodyColor:"#dce2ea",borderColor:"#354153",borderWidth:1,padding:12,callbacks:{label:ctx=>`${ctx.dataset.label}: ${pesoValue(ctx.parsed.y)}`}}},scales:{x:{grid:{display:false},ticks:{color:"#9ca8b8",font:{size:10}}},y:{beginAtZero:false,grid:{color:"rgba(148,163,184,.12)"},ticks:{color:"#9ca8b8",callback:value=>"₱"+Number(value).toLocaleString("en-PH")}}}}
     });
   }catch(error){
     console.error("Monthly dashboard comparison error:",error);
