@@ -5997,9 +5997,16 @@ document.querySelectorAll('#flavorOptions input[name="wingFlavor"]').forEach(box
 });
   // STANDALONE DIP SELECTION
   if(pendingIsStandaloneDip){
-    const selected = document.querySelectorAll(
-      'input[name="wingFlavor"]:checked'
-    ).length;
+    const selectedDipBoxes = [
+      ...document.querySelectorAll('input[name="wingFlavor"]:checked')
+    ];
+    const selected = selectedDipBoxes.length;
+    const originalDip = editingCartIndex !== null ? cart[editingCartIndex] : null;
+    const selectedDipQuantity = selectedDipBoxes.reduce((total, box) => {
+      const preservesExistingQuantity = originalDip &&
+        String(originalDip.name || "").toUpperCase() === box.value.toUpperCase();
+      return total + (preservesExistingQuantity ? Math.max(1, Number(originalDip.qty) || 1) : 1);
+    }, 0);
 
     document.getElementById("confirmFlavor").disabled =
       selected === 0;
@@ -6007,7 +6014,7 @@ document.querySelectorAll('#flavorOptions input[name="wingFlavor"]').forEach(box
     document.getElementById("flavorMessage").textContent =
       selected === 0
         ? "Select at least one dip."
-        : `${selected} dip(s) selected — ₱${selected * 25}`;
+        : `${selectedDipQuantity} dip(s) selected — ₱${selectedDipQuantity * 25}`;
 
     return;
   }
