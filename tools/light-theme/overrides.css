@@ -1,0 +1,37 @@
+/* Hand-tuned light theme fixes. Appended after the generated rules.
+   Every selector must start with html[data-theme="light"]. Rebuild: cd tools/light-theme && npm run build */
+
+html[data-theme="light"]{
+  color-scheme:light;
+  --dw-bg:#f6f4ef;
+  --dw-surface:#ffffff;
+  --dw-surface-2:#f1eee7;
+  --dw-line:#e2ddd2;
+  --dw-muted:#5f6876;
+  --dw-text:#1d2430;
+  --dw-accent:#c98512;
+  --dw-accent-2:#a86a06;
+}
+html[data-theme="light"],
+html[data-theme="light"] body{
+  background:#f6f4ef !important;
+  color:#1d2430;
+}
+
+/* Theme toggle icons: show the icon of the mode you will switch TO.
+   Must out-rank "#app>.terminal-nav button svg{display:block!important}". */
+#app>.terminal-nav #themeToggleBtn svg.dw-icon-moon{display:none !important}
+html[data-theme="light"] #app>.terminal-nav #themeToggleBtn svg.dw-icon-sun{display:none !important}
+html[data-theme="light"] #app>.terminal-nav #themeToggleBtn svg.dw-icon-moon{display:block !important}
+
+/* Selected states: soft amber tint so the current choice stands out on light surfaces */
+html[data-theme="light"] .category-btn.active{
+  background:linear-gradient(135deg,#fff3db,#ffe7b8) !important;
+  border-color:#e9b45a !important;
+  color:#8a5a00 !important;
+}
+html[data-theme="light"] #app>.terminal-nav button.active{
+  background:linear-gradient(100deg,rgba(242,173,61,.22),rgba(242,173,61,.08)) !important;
+  border-color:rgba(201,133,18,.45) !important;
+  color:#8a5a00 !important;
+}

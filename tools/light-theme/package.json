@@ -1,0 +1,13 @@
+{
+  "name": "dwings-light-theme-builder",
+  "private": true,
+  "type": "module",
+  "description": "Regenerates the light-mode stylesheet inside ../../index.html",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "postcss": "^8.5.34",
+    "postcss-safe-parser": "^7.1.0"
+  }
+}
