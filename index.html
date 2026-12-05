@@ -12053,19 +12053,24 @@ async function dwSyncOfflineSales(){
     try{
       const orderRef = doc(db,"orders",queuedSale.id);
       const counterRef = doc(db,"daily_counters",queuedSale.orderDate);
+      // Firestore transactions accept document references, not Query objects.
+      // Read legacy orders before entering the transaction, only when migration is needed.
+      const counterBeforeSync = await getDoc(counterRef);
+      let legacyHighestOrderNumber = 0;
+      if(!counterBeforeSync.exists() || Number(counterBeforeSync.data().sequenceVersion || 0) < 2){
+        const legacyOrders = await getDocs(query(
+          collection(db,"orders"), where("orderDate","==",queuedSale.orderDate)
+        ));
+        legacyOrders.forEach(existingOrder => {
+          legacyHighestOrderNumber = Math.max(legacyHighestOrderNumber, Number(existingOrder.data().orderNumber)||0);
+        });
+      }
       await runTransaction(db,async transaction=>{
         const existing = await transaction.get(orderRef);
         if(existing.exists()) return;
         const counterSnap = await transaction.get(counterRef);
         let currentCounterNumber = counterSnap.exists() ? Number(counterSnap.data().lastOrderNumber)||0 : 0;
-        if(!counterSnap.exists() || Number(counterSnap.data().sequenceVersion || 0) < 2){
-          const legacyOrders = await transaction.get(query(
-            collection(db,"orders"), where("orderDate","==",queuedSale.orderDate)
-          ));
-          legacyOrders.forEach(existingOrder => {
-            currentCounterNumber = Math.max(currentCounterNumber, Number(existingOrder.data().orderNumber)||0);
-          });
-        }
+        currentCounterNumber = Math.max(currentCounterNumber, legacyHighestOrderNumber);
         const nextNumber = currentCounterNumber + 1;
         const saleToSync = {
           ...queuedSale.sale,
@@ -12287,24 +12292,25 @@ customNotes: item.customNotes || ""
       } : {})
     };
 
+    // Firestore transactions accept document references, not Query objects.
+    // Recover the legacy maximum outside the transaction, and only when needed.
+    const counterBeforeSale = await getDoc(counterRef);
+    let legacyHighestOrderNumber = 0;
+    if(!counterBeforeSale.exists() || Number(counterBeforeSale.data().sequenceVersion || 0) < 2){
+      const legacyOrders = await getDocs(query(
+        collection(db,"orders"), where("orderDate","==",today)
+      ));
+      legacyOrders.forEach(existing => {
+        legacyHighestOrderNumber = Math.max(legacyHighestOrderNumber, Number(existing.data().orderNumber) || 0);
+      });
+    }
+
     const orderNumber = await runTransaction(db, async (transaction)=>{
       const counterSnap = await transaction.get(counterRef);
       let currentCounterNumber = counterSnap.exists()
         ? (Number(counterSnap.data().lastOrderNumber) || 0)
         : 0;
-
-      // Legacy recovery only: if a counter is missing, inspect that date once
-      // and seed it from the highest existing number. Existing orders are never
-      // rewritten, so receipts and kitchen cards keep their original numbers.
-      if(!counterSnap.exists() || Number(counterSnap.data().sequenceVersion || 0) < 2){
-        const legacyOrders = await transaction.get(query(
-          collection(db,"orders"), where("orderDate","==",today)
-        ));
-        legacyOrders.forEach(existing => {
-          const data = existing.data();
-          currentCounterNumber = Math.max(currentCounterNumber, Number(data.orderNumber) || 0);
-        });
-      }
+      currentCounterNumber = Math.max(currentCounterNumber, legacyHighestOrderNumber);
 
       const nextNumber = currentCounterNumber + 1;
       transaction.set(counterRef,{
