@@ -861,54 +861,60 @@ header h2 {
   gap:12px;
 }
   
-/* AVATAR SELECTION */
-.avatar-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  max-width: 360px;
-  margin: 0 auto 20px;
-}
-
-.avatar-option {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  overflow: hidden;
-  border: 2px solid #393939;
-  border-radius: 16px;
-  background: #202020;
+/* CINEMATIC POST-LOGIN WELCOME / ECG */
+.dw-welcome-screen {
+  width: min(92vw, 620px);
+  min-height: 390px;
+  margin: 28px auto;
+  padding: 24px clamp(18px, 4vw, 38px) 28px;
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: .2s ease;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  color: #eefaff;
+  text-align: center;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 48%, rgba(28,91,126,.28), transparent 58%), linear-gradient(145deg,#0b1b2d,#050b14 72%);
+  border: 1px solid rgba(101,223,255,.35);
+  border-radius: 20px;
+  box-shadow: 0 18px 55px rgba(0,0,0,.48), inset 0 0 34px rgba(69,183,224,.07);
 }
+.dw-welcome-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 15%, rgba(101,223,255,.055) 48%, transparent 78%);
+  transform: translateX(-100%);
+  animation: dw-welcome-scan 5.5s ease-in-out infinite;
+}
+.dw-welcome-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dw-welcome-brand { color:#65dfff; font-size:clamp(13px,2.5vw,17px); font-weight:800; letter-spacing:1.6px; white-space:nowrap; }
+.dw-welcome-online { display:flex; align-items:center; gap:7px; color:#a8d7e8; font-size:10px; letter-spacing:1.5px; }
+.dw-welcome-online span { width:7px; height:7px; border-radius:50%; background:#65dfff; box-shadow:0 0 10px #65dfff; animation:dw-online-pulse 1.8s ease-in-out infinite; }
+.dw-welcome-center { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; flex:1; }
+.dw-welcome-center h2 { margin:0; color:#f5fbff; font-size:clamp(27px,5.2vw,40px); font-weight:650; letter-spacing:clamp(2px,.7vw,5px); text-shadow:0 0 24px rgba(101,223,255,.16); animation:dw-welcome-title 1s ease both; }
+.dw-ecg-wrap { width:min(100%,520px); height:76px; filter:drop-shadow(0 0 7px rgba(101,223,255,.45)); }
+.dw-ecg { width:100%; height:100%; overflow:visible; }
+.dw-ecg path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.dw-ecg-glow { stroke:#65dfff; stroke-width:9; opacity:.16; }
+.dw-ecg-line { stroke:#65dfff; stroke-width:2.5; stroke-dasharray:650; stroke-dashoffset:650; animation:dw-ecg-draw 2.8s linear infinite; }
+.dw-welcome-center p { margin:0; color:#9abbd0; font-size:11px; letter-spacing:2.3px; }
+.dw-welcome-continue { width:100%; min-height:54px; border:1px solid rgba(255,126,139,.8); border-radius:10px; background:linear-gradient(110deg,#ff687a,#f34f68); color:#fff; font-size:15px; font-weight:800; letter-spacing:1.5px; cursor:pointer; box-shadow:0 0 20px rgba(255,104,122,.17); transition:transform .2s ease, box-shadow .2s ease, filter .2s ease; }
+.dw-welcome-continue span { margin-left:8px; font-size:19px; }
+.dw-welcome-continue:hover { transform:translateY(-2px); box-shadow:0 0 28px rgba(255,104,122,.38); filter:brightness(1.06); }
+.dw-welcome-continue:disabled { opacity:.65; cursor:wait; transform:none; }
+@keyframes dw-ecg-draw { 0% { stroke-dashoffset:650; opacity:.5; } 12% { opacity:1; } 88% { opacity:1; } 100% { stroke-dashoffset:0; opacity:.65; } }
+@keyframes dw-online-pulse { 0%,100% { opacity:.55; box-shadow:0 0 5px #65dfff; } 50% { opacity:1; box-shadow:0 0 14px #65dfff; } }
+@keyframes dw-welcome-title { from { opacity:0; transform:translateY(10px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes dw-welcome-scan { 0%,18% { transform:translateX(-100%); } 58%,100% { transform:translateX(100%); } }
+@media (max-width:520px) { .dw-welcome-screen { min-height:350px; margin:18px auto; padding:20px 17px 22px; } .dw-ecg-wrap { height:62px; } }
+@media (prefers-reduced-motion:reduce) { .dw-welcome-screen::before,.dw-welcome-online span,.dw-ecg-line,.dw-welcome-center h2 { animation:none; } .dw-ecg-line { stroke-dashoffset:0; } }
 
-.avatar-option span {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  height:100%;
-  font-size:clamp(34px, 6vw, 52px);
-}
-
-.avatar-option:hover {
-  border-color: #e7ad3e;
-  transform: translateY(-2px);
-}
-
-.avatar-option.selected {
-  border: 3px solid #e7ad3e;
-  box-shadow: 0 0 14px rgba(231,173,62,.35);
-}
-}
-
-#continueAvatarBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 /* LIVE STAFF PRESENCE */
 .online-staff-member {
   display: flex;
@@ -3206,55 +3212,25 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
 </section>
 
   
-<section id="avatarSelection" class="panel hidden" style="
-  width:calc(100% - 30px);
-  max-width:440px;
-  margin:25px auto;
-  padding:28px 22px;
-  text-align:center;
-  background:linear-gradient(145deg,#1c1c1c,#090909);
-  border:1px solid rgba(231,173,62,.45);
-  border-radius:20px;
-  box-shadow:0 12px 40px rgba(0,0,0,.45);
-">
+<section id="avatarSelection" class="panel dw-welcome-screen hidden" aria-label="D Wings Cafe welcome screen">
+  <div class="dw-welcome-top">
+    <div class="dw-welcome-brand">D’ WINGS CAFE</div>
+    <div class="dw-welcome-online"><span></span> ONLINE</div>
+  </div>
 
-  <div style="
-    width:52px;
-    height:4px;
-    margin:0 auto 18px;
-    border-radius:10px;
-    background:linear-gradient(90deg,#80632f,#ffe08a,#80632f);
-  "></div>
+  <div class="dw-welcome-center">
+    <h2>WELCOME BACK</h2>
+    <div class="dw-ecg-wrap" aria-label="Animated heartbeat line">
+      <svg class="dw-ecg" viewBox="0 0 640 100" role="img" aria-hidden="true" preserveAspectRatio="none">
+        <path class="dw-ecg-glow" d="M0 52 H150 L177 52 L195 38 L212 68 L238 8 L265 88 L287 52 H365 L392 52 L410 38 L427 68 L453 8 L480 88 L502 52 H640" />
+        <path class="dw-ecg-line" d="M0 52 H150 L177 52 L195 38 L212 68 L238 8 L265 88 L287 52 H365 L392 52 L410 38 L427 68 L453 8 L480 88 L502 52 H640" />
+      </svg>
+    </div>
+    <p>ALL SYSTEMS READY</p>
+  </div>
 
-  <h2 style="
-    margin:0;
-    color:#f3c45f;
-    font-size:21px;
-    font-weight:700;
-    letter-spacing:2px;
-  ">CHOOSE YOUR AVATAR</h2>
-
-  <p style="
-    margin:9px 0 22px;
-    color:#999;
-    font-size:13px;
-  ">Select your profile to continue</p>
-
-
-<div class="avatar-grid">
-  <button type="button" class="avatar-option" data-avatar="👦" aria-label="Boy avatar"><span>👦</span></button>
-  <button type="button" class="avatar-option" data-avatar="👧" aria-label="Girl avatar"><span>👧</span></button>
-  <button type="button" class="avatar-option" data-avatar="👨" aria-label="Man avatar"><span>👨</span></button>
-  <button type="button" class="avatar-option" data-avatar="👩" aria-label="Woman avatar"><span>👩</span></button>
-  <button type="button" class="avatar-option" data-avatar="👦🏻" aria-label="Boy avatar"><span>👦🏻</span></button>
-  <button type="button" class="avatar-option" data-avatar="👧🏻" aria-label="Girl avatar"><span>👧🏻</span></button>
-  <button type="button" class="avatar-option" data-avatar="👨🏻" aria-label="Man avatar"><span>👨🏻</span></button>
-  <button type="button" class="avatar-option" data-avatar="👩🏻" aria-label="Woman avatar"><span>👩🏻</span></button>
-</div>
-
-
-  <button id="continueAvatarBtn" disabled style="width:100%">
-    CONTINUE TO POS
+  <button id="continueAvatarBtn" class="dw-welcome-continue" type="button">
+    CONTINUE <span aria-hidden="true">→</span>
   </button>
 </section>
 
@@ -12567,6 +12543,7 @@ document.getElementById("app")?.classList.add("hidden");
 
 document.querySelector(".terminal-nav").style.display = "none";
 
+selectedAvatar = "⚡";
 document.getElementById("avatarSelection").classList.remove("hidden");
 }
 document.getElementById("loginBtn").onclick = async () => {
@@ -12672,7 +12649,7 @@ document.getElementById("togglePassword").onclick = ()=>{
   }
 };
   
-let selectedAvatar = "";
+let selectedAvatar = "⚡";
 
 document.querySelectorAll(".avatar-option").forEach(button => {
   button.type = "button";
@@ -13613,11 +13590,7 @@ async function startStaffPresence() {
 }
 
 document.getElementById("continueAvatarBtn").onclick = async () => {
-  if (!selectedAvatar) {
-    alert("Please select an avatar first.");
-    return;
-  }
-
+  selectedAvatar = "⚡";
   try {
     document.getElementById("continueAvatarBtn").disabled = true;
 
