@@ -2338,7 +2338,7 @@ td{border-color:#2c394b!important}
 </style>
 
 
-<style id="inventory-two-column-layout-final">
+<style id="inventory-two-column-layout-final-mobile-override">
 /* Inventory page must occupy the right content column beside the permanent POS sidebar. */
 @media screen and (min-width: 601px) {
   #app:not(.hidden) {
@@ -3898,14 +3898,15 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
    <div class="inv-formgrid">
     <div><label>INGREDIENT NAME</label><input id="invIngredientName" placeholder="e.g. Chicken Wings"></div>
     <div><label>CATEGORY</label><select id="invIngredientCategory"><option>Meat & Poultry</option><option>Rice & Grains</option><option>Dairy & Cheese</option><option>Sauces & Condiments</option><option>Seasonings & Spices</option><option>Drinks Ingredients</option><option>Cooking Supplies</option><option>Packaging</option><option>Others</option></select></div>
-    <div><label>PURCHASE UNIT</label><select id="invIngredientUnit"><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="pcs">pcs</option><option value="pack">pack</option><option value="bottle">bottle</option><option value="sack">sack</option><option value="box">box</option></select></div>
+    <div><label>PURCHASE UNIT</label><select id="invIngredientUnit"><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="gallon">gallon</option><option value="ml">ml</option><option value="pcs">pcs</option><option value="pack">pack</option><option value="bottle">bottle</option><option value="sack">sack</option><option value="box">box</option></select></div>
+    <div><label>BASE UNITS PER PURCHASE UNIT</label><input id="invIngredientBaseUnits" type="number" min="0.000001" step="any" value="1" placeholder="e.g. 1000"></div>
     <div><label>OPENING STOCK</label><input id="invIngredientStock" type="number" min="0" step="0.001" placeholder="0"></div>
     <div><label>PURCHASE PRICE (₱)</label><input id="invIngredientPrice" type="number" min="0" step="0.01" placeholder="0.00"></div>
     <div><label>LOW STOCK ALERT</label><input id="invIngredientAlert" type="number" min="0" step="0.001" placeholder="0"></div>
     <div><label>SUPPLIER (OPTIONAL)</label><input id="invIngredientSupplier" placeholder="Supplier name"></div>
     <div style="display:flex;align-items:end"><button type="button" id="invSaveIngredient" class="inv-action" style="width:100%">SAVE INGREDIENT</button></div>
    </div>
-   <div class="inv-muted" style="margin:10px 0">Unit cost is calculated from purchase price and purchase unit. Example: ₱200 per kg = ₱0.20 per gram. Recipe quantities use grams, ml, or pcs.</div>
+   <div class="inv-muted" style="margin:10px 0">For kg and L, the base conversion is automatic (1,000 g or ml); gallon converts to 3,785.411784 ml. For pack, bottle, sack and box, enter the number of recipe base units (g, ml or pcs) in one purchase unit. Use 1 for pcs, g and ml.</div><div class="inv-muted" style="margin:10px 0">Unit cost is calculated from purchase price and purchase unit. Example: ₱200 per kg = ₱0.20 per gram. Recipe quantities use grams, ml, or pcs.</div>
    <div id="invIngredientTable" class="inv-table-wrap"></div>
   </div>
   <div id="invPurchasesPanel" class="inv-panel hidden">
@@ -12256,9 +12257,11 @@ async function saveSale(){
       throw new Error("INVALID_CASH_PAYMENT");
     }
 
+    // Record the full amount for every tender type. For a single digital
+    // payment, the sale total is received electronically (not zero).
     const totalPaymentReceived = isSplitPayment
       ? firstPaymentAmount + secondPaymentAmount
-      : paymentMethod === "CASH" ? enteredCash : 0;
+      : paymentMethod === "CASH" ? enteredCash : total;
 
     const cashReceived = isSplitPayment
       ? (splitPaymentMethods.includes("CASH")
@@ -12270,7 +12273,7 @@ async function saveSale(){
     }
     const onlinePaymentReceived = isSplitPayment
       ? totalPaymentReceived - cashReceived
-      : 0;
+      : paymentMethod === "CASH" ? 0 : total;
     // Change can only be returned from physical cash, never from GCash/PayMaya.
     const change = isSplitPayment
       ? Math.min(cashReceived, Math.max(0, totalPaymentReceived - total))
@@ -14742,7 +14745,7 @@ if(!attendancePage || attendancePage.classList.contains("hidden")) return;
 // ================= D' WINGS INVENTORY & RECIPE COSTING =================
 let invIngredientsCache = [], invRecipesCache = [], invPurchasesCache = [], invRecipeDraft = [];
 const invMoney = n => '₱' + (Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
-const invUnitBase = u => ({kg:1000,g:1,L:1000,ml:1,pcs:1,pack:1,bottle:1,sack:1,box:1}[u]||1);
+const invUnitBase = (u,custom=1) => ({kg:1000,g:1,L:1000,gallon:3785.411784,ml:1,pcs:1,pack:Number(custom)||1,bottle:Number(custom)||1,sack:Number(custom)||1,box:Number(custom)||1}[u]||1);
 const invSafe = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function invSetTab(tab){
  document.querySelectorAll('[data-inv-tab]').forEach(b=>b.classList.toggle('active',b.dataset.invTab===tab));
@@ -14782,7 +14785,7 @@ function updateInvStats(){
  document.getElementById('invTotalIngredients').textContent=invIngredientsCache.length;
  document.getElementById('invLowStock').textContent=invIngredientsCache.filter(x=>Number(x.stock||0)<=Number(x.lowStockAlert||0)).length;
  document.getElementById('invRecipeCount').textContent=new Set(invRecipesCache.map(x=>x.productName)).size;
- document.getElementById('invStockValue').textContent=invMoney(invIngredientsCache.reduce((s,x)=>s+Number(x.stock||0)*invUnitBase(x.unit||'pcs')*Number(x.averageUnitCost||x.unitCost||0),0));
+ document.getElementById('invStockValue').textContent=invMoney(invIngredientsCache.reduce((s,x)=>s+Number(x.stock||0)*invUnitBase(x.unit||'pcs',x.baseUnitsPerPurchaseUnit)*Number(x.averageUnitCost||x.unitCost||0),0));
 }
 function invCost(productName){const lines=invRecipesCache.filter(r=>r.productName===productName);return lines.reduce((s,r)=>{const ing=invIngredientsCache.find(x=>x.id===r.ingredientId);return s+(ing?Number(r.quantity||0)*Number(ing.averageUnitCost||ing.unitCost||0):0)},0)}
 function renderInvSearch(){
@@ -14797,31 +14800,38 @@ function renderInvSearch(){
 document.getElementById('invGlobalSearch').addEventListener('input',renderInvSearch);
 async function saveInvIngredient(){
  if(String(currentUserRole||'').toLowerCase()!=='owner')return;
- const name=document.getElementById('invIngredientName').value.trim(),unit=document.getElementById('invIngredientUnit').value,stock=Number(document.getElementById('invIngredientStock').value||0),price=Number(document.getElementById('invIngredientPrice').value||0);
- if(!name){alert('Enter an ingredient name.');return;} if(stock<0||price<0){alert('Stock and price cannot be negative.');return;} if(invIngredientsCache.some(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase())){alert('Ingredient already exists. Use RECORD PURCHASE to add stock.');return;}
- try{await addDoc(collection(db,'ingredients'),{name,category:document.getElementById('invIngredientCategory').value,unit,stock,unitCost:price/((stock||1)*invUnitBase(unit)),averageUnitCost:price/((stock||1)*invUnitBase(unit)),purchasePrice:price,lowStockAlert:Number(document.getElementById('invIngredientAlert').value||0),supplier:document.getElementById('invIngredientSupplier').value.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});['invIngredientName','invIngredientStock','invIngredientPrice','invIngredientAlert','invIngredientSupplier'].forEach(id=>document.getElementById(id).value='');await loadInventoryModule();alert('Ingredient saved.');}catch(e){console.error(e);alert('Could not save ingredient. Check Firestore permissions.');}
+ const name=document.getElementById('invIngredientName').value.trim(),unit=document.getElementById('invIngredientUnit').value,stock=Number(document.getElementById('invIngredientStock').value||0),price=Number(document.getElementById('invIngredientPrice').value||0),customBase=Number(document.getElementById('invIngredientBaseUnits').value||1),base=invUnitBase(unit,customBase);
+ if(!name){alert('Enter an ingredient name.');return;} if(!Number.isFinite(stock)||!Number.isFinite(price)||stock<0||price<0||!Number.isFinite(base)||base<=0){alert('Enter valid non-negative stock and price, and a valid base-unit conversion.');return;} if(invIngredientsCache.some(x=>String(x.name||'').trim().toLowerCase()===name.toLowerCase())){alert('Ingredient already exists. Use RECORD PURCHASE to add stock.');return;}
+ try{await addDoc(collection(db,'ingredients'),{name,category:document.getElementById('invIngredientCategory').value,unit,baseUnitsPerPurchaseUnit:base,stock,unitCost:price/((stock||1)*base),averageUnitCost:price/((stock||1)*base),purchasePrice:price,lowStockAlert:Number(document.getElementById('invIngredientAlert').value||0),supplier:document.getElementById('invIngredientSupplier').value.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});['invIngredientName','invIngredientStock','invIngredientPrice','invIngredientAlert','invIngredientSupplier'].forEach(id=>document.getElementById(id).value='');await loadInventoryModule();alert('Ingredient saved.');}catch(e){console.error(e);alert('Could not save ingredient. Check Firestore permissions.');}
 }
 document.getElementById('invSaveIngredient').addEventListener('click',saveInvIngredient);
-function renderInvIngredients(){const el=document.getElementById('invIngredientTable');el.innerHTML='<table><thead><tr><th>INGREDIENT</th><th>CATEGORY</th><th>ON HAND</th><th>UNIT</th><th>AVG. UNIT COST</th><th>STOCK VALUE</th><th>STATUS</th></tr></thead><tbody>'+invIngredientsCache.map(x=>`<tr><td>${invSafe(x.name)}</td><td>${invSafe(x.category||'')}</td><td>${Number(x.stock||0)}</td><td>${invSafe(x.unit||'')}</td><td>${invMoney(x.averageUnitCost||x.unitCost||0)}</td><td>${invMoney(Number(x.stock||0)*invUnitBase(x.unit||'pcs')*Number(x.averageUnitCost||x.unitCost||0))}</td><td>${Number(x.stock||0)<=Number(x.lowStockAlert||0)?'<span style="color:#e7a56b">LOW</span>':'IN STOCK'}</td></tr>`).join('')+'</tbody></table>'+(invIngredientsCache.length?'':'<div class="inv-empty">No ingredients added yet.</div>');}
+function renderInvIngredients(){const el=document.getElementById('invIngredientTable');el.innerHTML='<table><thead><tr><th>INGREDIENT</th><th>CATEGORY</th><th>ON HAND</th><th>UNIT</th><th>AVG. UNIT COST</th><th>STOCK VALUE</th><th>STATUS</th></tr></thead><tbody>'+invIngredientsCache.map(x=>`<tr><td>${invSafe(x.name)}</td><td>${invSafe(x.category||'')}</td><td>${Number(x.stock||0)}</td><td>${invSafe(x.unit||'')}</td><td>${invMoney(x.averageUnitCost||x.unitCost||0)}</td><td>${invMoney(Number(x.stock||0)*invUnitBase(x.unit||'pcs',x.baseUnitsPerPurchaseUnit)*Number(x.averageUnitCost||x.unitCost||0))}</td><td>${Number(x.stock||0)<=Number(x.lowStockAlert||0)?'<span style="color:#e7a56b">LOW</span>':'IN STOCK'}</td></tr>`).join('')+'</tbody></table>'+(invIngredientsCache.length?'':'<div class="inv-empty">No ingredients added yet.</div>');}
 function populateInvIngredientSelects(){['invPurchaseIngredient','invRecipeIngredient'].forEach(id=>{const s=document.getElementById(id),old=s.value;s.innerHTML='<option value="">Select ingredient</option>'+invIngredientsCache.map(x=>`<option value="${x.id}">${invSafe(x.name)} (${invSafe(x.unit||'')})</option>`).join('');if(old)s.value=old;});}
 function renderInvPurchases(){populateInvIngredientSelects();document.getElementById('invPurchaseHistory').innerHTML='<table><thead><tr><th>DATE</th><th>INGREDIENT</th><th>QUANTITY</th><th>PURCHASE TOTAL</th><th>UNIT PRICE</th></tr></thead><tbody>'+invPurchasesCache.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(x=>{const ing=invIngredientsCache.find(i=>i.id===x.ingredientId);return `<tr><td>${x.createdAt?.toDate?x.createdAt.toDate().toLocaleDateString('en-PH'):'—'}</td><td>${invSafe(ing?.name||x.ingredientName||'')}</td><td>${x.quantity} ${invSafe(x.unit||'')}</td><td>${invMoney(x.totalPrice)}</td><td>${invMoney(x.quantity?x.totalPrice/x.quantity:0)}</td></tr>`}).join('')+'</tbody></table>'+(invPurchasesCache.length?'':'<div class="inv-empty">No purchases recorded yet.</div>');}
 document.getElementById('invRecordPurchase').addEventListener('click',async()=>{
  if(String(currentUserRole||'').toLowerCase()!=='owner'){alert('Owner access required.');return;}
- const id=document.getElementById('invPurchaseIngredient').value,qty=Number(document.getElementById('invPurchaseQty').value),total=Number(document.getElementById('invPurchasePrice').value),ing=invIngredientsCache.find(x=>x.id===id);
- if(!ing||!Number.isFinite(qty)||qty<=0||!Number.isFinite(total)||total<0){alert('Select an ingredient and enter a valid quantity and purchase price.');return;}
+ const id=document.getElementById('invPurchaseIngredient').value,qtyRaw=document.getElementById('invPurchaseQty').value,totalRaw=document.getElementById('invPurchasePrice').value,qty=Number(qtyRaw),total=Number(totalRaw),ing=invIngredientsCache.find(x=>x.id===id);
+ if(!ing||qtyRaw.trim()===''||totalRaw.trim()===''||!Number.isFinite(qty)||qty<=0||!Number.isFinite(total)||total<0){alert('Select an ingredient and enter a valid quantity and purchase price.');return;}
  try{
-  const base=invUnitBase(ing.unit||'pcs'),oldQty=Number(ing.stock||0),oldCost=Number(ing.averageUnitCost||ing.unitCost||0),newQty=oldQty+qty;
-  const avg=newQty>0?((oldQty*base*oldCost)+total)/(newQty*base):0,unitPrice=total/(qty*base);
   const ingredientRef=doc(db,'ingredients',id),purchaseRef=doc(collection(db,'ingredient_purchases'));
-  await runTransaction(db,async tx=>{tx.update(ingredientRef,{stock:newQty,averageUnitCost:avg,unitCost:avg,updatedAt:serverTimestamp()});tx.set(purchaseRef,{ingredientId:id,ingredientName:ing.name,quantity:qty,unit:ing.unit,totalPrice:total,unitPrice,createdAt:serverTimestamp(),createdBy:currentUserName||'Owner'});});
+  await runTransaction(db,async tx=>{
+   const latestSnap=await tx.get(ingredientRef);
+   if(!latestSnap.exists())throw new Error('Ingredient no longer exists. Refresh inventory and try again.');
+   const latest={id:latestSnap.id,...latestSnap.data()},base=invUnitBase(latest.unit||'pcs',latest.baseUnitsPerPurchaseUnit),oldQty=Number(latest.stock||0),oldCost=Number(latest.averageUnitCost||latest.unitCost||0);
+   if(!Number.isFinite(base)||base<=0)throw new Error('Invalid ingredient base-unit conversion.');
+   if(!Number.isFinite(oldQty)||oldQty<0||!Number.isFinite(oldCost)||oldCost<0)throw new Error('Existing ingredient stock or cost is invalid.');
+   const newQty=oldQty+qty,avg=newQty>0?((oldQty*base*oldCost)+total)/(newQty*base):0,unitPrice=total/(qty*base);
+   tx.update(ingredientRef,{stock:newQty,averageUnitCost:avg,unitCost:avg,updatedAt:serverTimestamp()});
+   tx.set(purchaseRef,{ingredientId:id,ingredientName:latest.name||ing.name,quantity:qty,unit:latest.unit||ing.unit,totalPrice:total,unitPrice,createdAt:serverTimestamp(),createdBy:currentUserName||'Owner'});
+  });
   document.getElementById('invPurchaseQty').value='';document.getElementById('invPurchasePrice').value='';await loadInventoryModule();alert('Purchase recorded and stock updated.');
  }catch(e){console.error('Purchase save failed:',e);alert('Purchase could not be saved. Check Firestore permissions and connection.');}
 });
 function populateInvRecipeSelectors(){const p=document.getElementById('invRecipeProduct'),old=p.value;p.innerHTML=(menu||[]).map(x=>`<option value="${invSafe(x.name)}">${invSafe(x.name)} — ${invMoney(x.price)}</option>`).join('');if(old)p.value=old;populateInvIngredientSelects();renderInvRecipeDraft();}
-document.getElementById('invAddRecipeLine').addEventListener('click',()=>{const id=document.getElementById('invRecipeIngredient').value,qty=Number(document.getElementById('invRecipeQty').value),ing=invIngredientsCache.find(x=>x.id===id);if(!ing||qty<=0){alert('Select an ingredient and enter quantity used.');return;}const existing=invRecipeDraft.find(x=>x.ingredientId===id);if(existing){existing.quantity=Number(existing.quantity)+qty;}else{invRecipeDraft.push({ingredientId:id,ingredientName:ing.name,quantity:qty,unit:ing.unit});}document.getElementById('invRecipeQty').value='';renderInvRecipeDraft();});
+document.getElementById('invAddRecipeLine').addEventListener('click',()=>{const id=document.getElementById('invRecipeIngredient').value,qtyRaw=document.getElementById('invRecipeQty').value,qty=Number(qtyRaw),ing=invIngredientsCache.find(x=>x.id===id);if(!ing||qtyRaw.trim()===''||!Number.isFinite(qty)||qty<=0){alert('Select an ingredient and enter a valid quantity used.');return;}const existing=invRecipeDraft.find(x=>x.ingredientId===id);if(existing){existing.quantity=Number(existing.quantity)+qty;}else{invRecipeDraft.push({ingredientId:id,ingredientName:ing.name,quantity:qty,unit:ing.unit});}document.getElementById('invRecipeQty').value='';renderInvRecipeDraft();});
 function renderInvRecipeDraft(){document.getElementById('invRecipeLines').innerHTML=invRecipeDraft.length?'<div class="inv-table-wrap"><table><thead><tr><th>INGREDIENT</th><th>QUANTITY PER PRODUCT</th><th>UNIT</th><th>ESTIMATED COST</th><th></th></tr></thead><tbody>'+invRecipeDraft.map((x,i)=>{const ing=invIngredientsCache.find(z=>z.id===x.ingredientId),cost=Number(x.quantity)*(Number(ing?.averageUnitCost||ing?.unitCost||0));return `<tr><td>${invSafe(x.ingredientName)}</td><td>${x.quantity}</td><td>${invSafe(x.unit)}</td><td>${invMoney(cost)}</td><td><button type="button" class="inv-secondary" data-remove-recipe="${i}">REMOVE</button></td></tr>`}).join('')+'</tbody></table></div>':'<div class="inv-empty">Add ingredients used in one serving of the selected menu product.</div>';document.querySelectorAll('[data-remove-recipe]').forEach(b=>b.addEventListener('click',()=>{invRecipeDraft.splice(Number(b.dataset.removeRecipe),1);renderInvRecipeDraft();}));}
 document.getElementById('invRecipeProduct').addEventListener('change',()=>{invRecipeDraft=invRecipesCache.filter(x=>x.productName===document.getElementById('invRecipeProduct').value).map(x=>({...x}));renderInvRecipeDraft();});
-document.getElementById('invSaveRecipe').addEventListener('click',async()=>{const productName=document.getElementById('invRecipeProduct').value;if(!productName||!invRecipeDraft.length){alert('Choose a product and add at least one ingredient.');return;}try{const old=invRecipesCache.filter(x=>x.productName===productName);await Promise.all(old.map(x=>deleteDoc(doc(db,'recipes',x.id))));await Promise.all(invRecipeDraft.map(x=>addDoc(collection(db,'recipes'),{productName,ingredientId:x.ingredientId,ingredientName:x.ingredientName,quantity:Number(x.quantity),unit:x.unit,updatedAt:serverTimestamp(),updatedBy:currentUserName||'Owner'})));invRecipeDraft=[];await loadInventoryModule();alert('Recipe saved. Product costing updated.');}catch(e){console.error(e);alert('Recipe could not be saved. Check Firestore permissions.');}});
+document.getElementById('invSaveRecipe').addEventListener('click',async()=>{const productName=document.getElementById('invRecipeProduct').value,draft=invRecipeDraft.map(x=>({...x,quantity:Number(x.quantity)}));if(!productName||!draft.length){alert('Choose a product and add at least one ingredient.');return;}if(draft.some(x=>!x.ingredientId||!Number.isFinite(x.quantity)||x.quantity<=0)){alert('Every recipe line must have a valid ingredient and positive quantity.');return;}try{const recipesRef=collection(db,'recipes'),newRefs=draft.map(()=>doc(recipesRef));await runTransaction(db,async tx=>{const existing=await tx.get(query(recipesRef,where('productName','==',productName)));existing.docs.forEach(d=>tx.delete(d.ref));draft.forEach((x,i)=>tx.set(newRefs[i],{productName,ingredientId:x.ingredientId,ingredientName:x.ingredientName,quantity:x.quantity,unit:x.unit,updatedAt:serverTimestamp(),updatedBy:currentUserName||'Owner'}));});invRecipeDraft=[];await loadInventoryModule();alert('Recipe saved. Product costing updated.');}catch(e){console.error('Atomic recipe save failed:',e);alert('Recipe was not changed because the replacement could not be saved. Your previous recipe remains intact. Check Firestore permissions and connection.');}});
 function renderInvCosting(){const rows=(menu||[]).map(p=>{const has=invRecipesCache.some(x=>x.productName===p.name),cost=invCost(p.name),profit=Number(p.price)-cost;return `<div class="inv-product-row"><span>${invSafe(p.name)}</span><span>${invMoney(p.price)}</span><span>${has?invMoney(cost):'—'}</span><span class="inv-profit">${has?invMoney(profit):'—'}</span><span>${has&&p.price?(profit/p.price*100).toFixed(1)+'%':'NOT SET'}</span></div>`}).join('');document.getElementById('invCostingTable').innerHTML='<div class="inv-product-row inv-product-head"><span>PRODUCT</span><span>SELLING PRICE</span><span>PRODUCT COST</span><span>GROSS PROFIT</span><span>MARGIN</span></div>'+rows;}
 
 
