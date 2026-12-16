@@ -5043,10 +5043,9 @@ const DWINGS_STAFF_ORDER = [
   "KC",
   "RHEA",
   "JADE",
-  "AJ",
   "ANGELICA",
   "BRIYANA",
-  "LEI"
+  "AJ"
 ];
 
 function sortDwingsStaff(a, b){
@@ -9779,11 +9778,6 @@ function calculateLateAttendance(timeIn, shiftStart, dailyRate, attendanceDate){
 
 async function recordAttendance(type){
 
-  if(String(currentUserRole || "").toLowerCase() === "team_leader"){
-    alert("Team Leader accounts cannot record or edit TIME IN / TIME OUT.");
-    return;
-  }
-
   const message =
     document.getElementById("attendanceMessage");
 
@@ -12580,25 +12574,15 @@ const scheduleActionRow = clearScheduleButton && clearScheduleButton.parentEleme
 if(scheduleActionRow){
   scheduleActionRow.style.justifyContent = "initial";
 }
-// The Team Leader sees the schedule only, not attendance controls or attendance data.
+// Team Leader has cashier access plus permission to manage the work schedule.
 const staffRightColumn = document.querySelector("#employeeAttendancePage .staff-right-column");
-if(staffRightColumn) staffRightColumn.classList.toggle("hidden", isTeamLeader);
+if(staffRightColumn) staffRightColumn.classList.remove("hidden");
 const schedulePage = document.getElementById("employeeAttendancePage");
-if(schedulePage) schedulePage.classList.toggle("team-leader-schedule-only", isTeamLeader);
-const teamLeaderNavAllowed = new Set(["employeeAttendanceBtn", "logoutBtn"]);
+if(schedulePage) schedulePage.classList.remove("team-leader-schedule-only");
 document.querySelectorAll(".terminal-nav button").forEach(button => {
-  if(isTeamLeader){
-    button.classList.toggle("hidden", !teamLeaderNavAllowed.has(button.id));
-    button.disabled = !teamLeaderNavAllowed.has(button.id);
-  }else{
-    button.classList.remove("hidden");
-    button.disabled = false;
-  }
+  button.classList.remove("hidden");
+  button.disabled = false;
 });
-if(isTeamLeader){
-  const scheduleNav = document.getElementById("employeeAttendanceBtn");
-  if(scheduleNav){ scheduleNav.title = "Work Schedule"; scheduleNav.setAttribute("aria-label", "Work Schedule"); }
-}
 // Monthly attendance analytics and employee attendance history are owner-only.
 const monthlyAnalyticsPanel = document.getElementById("monthlyAttendanceAnalyticsPanel");
 const employeeHistoryPanel = document.getElementById("employeeAttendanceHistoryPanel");
@@ -13763,22 +13747,20 @@ document.getElementById("continueAvatarBtn").onclick = async () => {
     document.getElementById("continueAvatarBtn").disabled = true;
 
     await startStaffPresence();
-    if(String(currentUserRole || "").toLowerCase() !== "team_leader"){
-      startAvailabilitySync();
-      startOrderQueue();
-    }
+    startAvailabilitySync();
+    startOrderQueue();
 
 document.getElementById("avatarSelection").classList.add("hidden");
 
 document.getElementById("app").classList.remove("hidden");
 document.getElementById("queuePage").classList.add("hidden");
-const cashierDefaultPage = String(currentUserRole || "").toLowerCase() === "cashier";
-const teamLeaderDefaultPage = String(currentUserRole || "").toLowerCase() === "team_leader";
-document.getElementById("salesPage").classList.toggle("hidden", cashierDefaultPage || teamLeaderDefaultPage);
+const cashierDefaultPage = ["cashier", "team_leader"].includes(String(currentUserRole || "").toLowerCase());
+const teamLeaderDefaultPage = false;
+document.getElementById("salesPage").classList.toggle("hidden", cashierDefaultPage);
 document.getElementById("dailyChecklistPage").classList.toggle("hidden", !cashierDefaultPage);
 document.getElementById("dailyChecklistPrepPage").classList.add("hidden");
-document.getElementById("employeeAttendancePage").classList.toggle("hidden", !teamLeaderDefaultPage);
-document.getElementById("app").classList.toggle("sales-nav-compact", !cashierDefaultPage && !teamLeaderDefaultPage);
+document.getElementById("employeeAttendancePage").classList.add("hidden");
+document.getElementById("app").classList.toggle("sales-nav-compact", !cashierDefaultPage);
 cartPanelManuallyClosed = false;
 
 document.querySelector(".terminal-nav").style.display = "grid";
@@ -13790,12 +13772,7 @@ if(!teamLeaderDefaultPage) document.getElementById("employeeAttendancePage").cla
 
 if(cashierDefaultPage){ dwLoadDailyChecklist(); }
 dwStartReminderTimer();
-if(!teamLeaderDefaultPage) loadTodayAttendance();
-if(teamLeaderDefaultPage){
-  document.getElementById("employeeAttendancePage").classList.remove("hidden");
-  document.getElementById("staffRightColumn")?.classList.add("hidden");
-  loadScheduleEmployees();
-}
+loadTodayAttendance();
 const dashboardBtn = document.getElementById("dashboardBtn");
 
 if(dashboardBtn){
@@ -13978,11 +13955,6 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
 
     const target = button.dataset.page;
 
-    if(String(currentUserRole || "").toLowerCase() === "team_leader"){
-      alert("Team Leader access is limited to the work schedule.");
-      return;
-    }
-
     [
       "salesPage",
       "dailyChecklistPage",
@@ -14047,9 +14019,7 @@ document.getElementById("employeeAttendanceBtn").addEventListener("click", () =>
     button.classList.remove("active");
   });
 
-  if(String(currentUserRole || "").toLowerCase() !== "team_leader"){
-    loadTodayAttendance();
-  }
+  loadTodayAttendance();
   loadScheduleEmployees();
   if(String(currentUserRole || "").toLowerCase() === "owner"){
     loadDashboardPayslips();
