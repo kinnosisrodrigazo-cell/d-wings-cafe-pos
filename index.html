@@ -8713,6 +8713,8 @@ async function loadDashboardPayslips(){
     activeStaff.forEach(employee => {
 
       let daysWorked = 0;
+      let absentDays = 0;
+      const absentDates = [];
       let lateDeductions = 0;
       let incentivePay = 0;
       const deductionDetails = [];
@@ -8736,8 +8738,17 @@ async function loadDashboardPayslips(){
           isStaffWorkAssignment(assignments[employee.id]?.[date]);
 
         // ABSENT means unpaid for the day, not a salary deduction.
-        // Only days actually worked contribute to salary or incentives.
+        // Record scheduled absences separately so they appear on the payslip.
+        const isAbsent =
+          wasScheduled &&
+          String(attendance?.status || "").toUpperCase() === "ABSENT";
 
+        if(isAbsent){
+          absentDays++;
+          absentDates.push(date);
+        }
+
+        // Only days actually worked contribute to salary or incentives.
         const actuallyWorked = (
           wasScheduled &&
           attendance?.timeIn &&
@@ -8774,8 +8785,8 @@ async function loadDashboardPayslips(){
 
       }
 
-      // SHOW ONLY STAFF WHO ACTUALLY WORKED
-      if(daysWorked > 0){
+      // Show staff who worked OR were marked absent in this pay period.
+      if(daysWorked > 0 || absentDays > 0){
 
         const dailyRate = Number(employee.dailyRate) || 500;
 
@@ -8795,6 +8806,8 @@ async function loadDashboardPayslips(){
           id: employee.id,
           name: employee.name || "STAFF",
           daysWorked,
+          absentDays,
+          absentDates,
           dailyRate,
           grossSalary,
           incentivePay,
@@ -8846,6 +8859,17 @@ async function loadDashboardPayslips(){
             <p class="small">
               ${staff.daysWorked} DAY(S) WORKED
             </p>
+
+            <div class="row">
+              <span>Absent Days</span>
+              <strong style="color:#ff7777">${staff.absentDays} day(s)</strong>
+            </div>
+            ${staff.absentDates.length ? `
+              <div style="font-size:12px;margin:6px 0;color:var(--muted,#aaa)">
+                <strong>ABSENT DATE(S):</strong> ${staff.absentDates.map(date => escapeHTML(date)).join(", ")}
+                <div>Unpaid day(s) — ₱0.00 paid. No additional absence deduction.</div>
+              </div>
+            ` : '<div style="font-size:12px;margin:6px 0;color:var(--muted,#aaa)">No absences recorded for this period.</div>'}
 
             <div class="row">
               <span>Daily Salary</span>
@@ -9244,7 +9268,26 @@ async function loadDashboardPayslips(){
                   </span>
                 </div>
 
+                <div>
+                  <span class="field-label">Absent Days</span>
+                  <span class="field-value">
+                    ${staff.absentDays} day(s)
+                  </span>
+                </div>
+
               </div>
+
+              ${staff.absentDates.length ? `
+                <div class="section-title">Attendance — Absences</div>
+                <div class="row">
+                  <span>Absent Date(s)</span>
+                  <strong>${staff.absentDates.map(date => escapeHTML(date)).join(", ")}</strong>
+                </div>
+                <div class="row">
+                  <span>Absence Pay</span>
+                  <strong>₱0.00 — Unpaid; no additional deduction</strong>
+                </div>
+              ` : ''}
 
               <div class="section-title">Earnings</div>
 
