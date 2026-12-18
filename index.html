@@ -3696,10 +3696,12 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
 
           <hr>
 
-          <h4>TODAY'S STAFF ATTENDANCE</h4>
+          <div id="todayStaffAttendanceSection">
+            <h4>TODAY'S STAFF ATTENDANCE</h4>
 
-          <div id="todayAttendanceList">
-            <p class="small">Attendance records will appear here.</p>
+            <div id="todayAttendanceList">
+              <p class="small">Attendance records will appear here.</p>
+            </div>
           </div>
          <!-- ATTENDANCE HISTORY -->
 <div id="attendanceHistorySection" style="margin-top:20px">
@@ -10168,6 +10170,16 @@ function loadTodayAttendance(){
 
   const isOwner =
     String(currentUserRole || "").toLowerCase() === "owner";
+
+  // Hide the unlinked staff-attendance panel for the designated report-view account.
+  const todayStaffAttendanceSection =
+    document.getElementById("todayStaffAttendanceSection");
+  if(todayStaffAttendanceSection){
+    todayStaffAttendanceSection.style.display =
+      String(currentAuthEmail || "").toLowerCase() === "kayeceezulueta55@gmail.com"
+        ? "none"
+        : "";
+  }
 
   const historySection =
     document.getElementById("attendanceHistorySection");
