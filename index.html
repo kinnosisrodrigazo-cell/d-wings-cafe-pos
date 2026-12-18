@@ -8714,7 +8714,6 @@ async function loadDashboardPayslips(){
 
       let daysWorked = 0;
       let lateDeductions = 0;
-      let absentDeductions = 0;
       let incentivePay = 0;
       const deductionDetails = [];
 
@@ -8736,16 +8735,8 @@ async function loadDashboardPayslips(){
         const wasScheduled =
           isStaffWorkAssignment(assignments[employee.id]?.[date]);
 
-        // Record every deduction with its actual attendance date.
-        if(String(attendance?.status || "").toUpperCase() === "ABSENT"){
-          const absentAmount = Number(attendance.absentDeduction) || 500;
-          absentDeductions += absentAmount;
-          deductionDetails.push({
-            date,
-            type: "Absent",
-            amount: absentAmount
-          });
-        }
+        // ABSENT means unpaid for the day, not a salary deduction.
+        // Only days actually worked contribute to salary or incentives.
 
         const actuallyWorked = (
           wasScheduled &&
@@ -8793,8 +8784,8 @@ async function loadDashboardPayslips(){
         // BASIC PAY + SALES INCENTIVES
         const totalEarnings = grossSalary + incentivePay;
 
-        // INCLUDE BOTH LATE AND ABSENCE DEDUCTIONS.
-        const totalDeductions = lateDeductions + absentDeductions;
+        // Absence is unpaid time, not a deduction. Only late deductions apply.
+        const totalDeductions = lateDeductions;
         const netPay = Math.max(
           0,
           totalEarnings - totalDeductions
@@ -8809,7 +8800,6 @@ async function loadDashboardPayslips(){
           incentivePay,
           totalEarnings,
           lateDeductions,
-          absentDeductions,
           totalDeductions,
           deductionDetails,
           netPay
@@ -9687,23 +9677,33 @@ async function findAttendanceEmployee(){
 
   try{
 
-    const employeeQuery = query(
+    // First check the barcode field used by existing employee records.
+    let employeeQuery = query(
       collection(db, "employees"),
       where("barcode", "==", barcode)
     );
 
-    const snapshot = await getDocs(employeeQuery);
+    let snapshot = await getDocs(employeeQuery);
+
+    // Also allow the employee ID (for example DW-0001) to be entered.
+    // This is a fallback so existing barcode-based attendance remains unchanged.
+    if(snapshot.empty){
+      employeeQuery = query(
+        collection(db, "employees"),
+        where("employeeId", "==", barcode)
+      );
+      snapshot = await getDocs(employeeQuery);
+    }
 
     if(snapshot.empty){
       scannedAttendanceEmployee = null;
-      message.textContent = "Employee barcode not found.";
+      message.textContent = "Employee barcode or ID not found.";
       return null;
     }
 
     if(snapshot.size > 1){
       scannedAttendanceEmployee = null;
-      
-      message.textContent = "Duplicate barcode detected. Contact the owner.";
+      message.textContent = "Duplicate employee barcode or ID detected. Contact the owner.";
       return null;
     }
 
@@ -10065,7 +10065,7 @@ async function markStaffAbsent(employeeId, employeeName, date){
   const attendanceId = `${employeeId}_${date}`;
   const attendanceRef = doc(db, "attendance", attendanceId);
 
-  if(!confirm(`Confirm ABSENT for ${employeeName} on ${date}? A ₱500 deduction will apply.`)){
+  if(!confirm(`Confirm ABSENT for ${employeeName} on ${date}? No salary will be paid for this day, and no additional deduction will apply.`)){
     return;
   }
 
@@ -10085,8 +10085,7 @@ async function markStaffAbsent(employeeId, employeeName, date){
         date: date,
         status: "ABSENT",
         absentBy: auth.currentUser.uid,
-        absentAt: serverTimestamp(),
-        absentDeduction: 500
+        absentAt: serverTimestamp()
       });
 
     });
