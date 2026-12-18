@@ -4488,6 +4488,12 @@ let saleSaved = false;
 let pendingSaleRef = null;
 let lastSavedSaleForPrint = null;
 let currentUserRole = null;
+
+// Read-only access to staff-wide attendance and payslip reports.
+function canViewAllStaffRecords(){
+  return String(currentUserRole || "").toLowerCase() === "owner" ||
+    String(currentAuthEmail || "").toLowerCase() === "kayeceezulueta55@gmail.com";
+}
 let currentUserName = "";
 let currentAuthUid = "";
 let currentAuthEmail = "";
@@ -8594,7 +8600,7 @@ async function loadDashboardPayslips(){
   if(!payslipEl) return;
 
   // OWNER ACCESS ONLY
-  if(currentUserRole !== "owner"){
+  if(!canViewAllStaffRecords()){
     payslipEl.innerHTML = "<p class='small'>Owner access only.</p>";
     return;
   }
@@ -8956,8 +8962,8 @@ async function loadDashboardPayslips(){
       button.addEventListener("click", () => {
 
         // CHECK OWNER AGAIN BEFORE PRINTING
-        if(currentUserRole !== "owner"){
-          alert("Owner access only.");
+        if(!canViewAllStaffRecords()){
+          alert("You do not have permission to view staff payslips.");
           return;
         }
 
@@ -12628,8 +12634,8 @@ document.querySelectorAll(".terminal-nav button").forEach(button => {
 // Monthly attendance analytics and employee attendance history are owner-only.
 const monthlyAnalyticsPanel = document.getElementById("monthlyAttendanceAnalyticsPanel");
 const employeeHistoryPanel = document.getElementById("employeeAttendanceHistoryPanel");
-if(monthlyAnalyticsPanel) monthlyAnalyticsPanel.classList.toggle("hidden", currentUserRole !== "owner");
-if(employeeHistoryPanel) employeeHistoryPanel.classList.toggle("hidden", currentUserRole !== "owner");
+if(monthlyAnalyticsPanel) monthlyAnalyticsPanel.classList.toggle("hidden", !canViewAllStaffRecords());
+if(employeeHistoryPanel) employeeHistoryPanel.classList.toggle("hidden", !canViewAllStaffRecords());
 const inventoryNavButton = document.getElementById("inventoryBtn"); if(inventoryNavButton) inventoryNavButton.classList.toggle("hidden", currentUserRole !== "owner");
 currentUserName = profile.name || profile.fullName || profile.displayName ||
   (user.email ? user.email.split("@")[0] : "Team Member");
@@ -12654,20 +12660,22 @@ if(manualAttendancePanel){
 }
 const payslipPanel = document.getElementById("staffPayslipsAttendancePanel");
 if(payslipPanel){
-  payslipPanel.classList.toggle("hidden", String(currentUserRole || "").toLowerCase() !== "owner");
+  payslipPanel.classList.toggle("hidden", !canViewAllStaffRecords());
 }
 const ownerHistoryControls = document.getElementById("ownerAttendanceHistoryControls");
 if(ownerHistoryControls){
-  ownerHistoryControls.classList.toggle("hidden", String(currentUserRole || "").toLowerCase() !== "owner");
+  ownerHistoryControls.classList.toggle("hidden", !canViewAllStaffRecords());
 }
 if(String(currentUserRole || "").toLowerCase() === "owner"){
   loadManualAttendanceEmployees();
+}
+if(canViewAllStaffRecords()){
   loadAttendanceHistoryEmployeeOptions();
 } else {
   const employeeSelect = document.getElementById("attendanceHistoryEmployeeSelect");
   if(employeeSelect) employeeSelect.disabled = true;
 }
-if(currentUserRole === "owner" && typeof loadMonthlyAttendanceAnalytics === "function") loadMonthlyAttendanceAnalytics();
+if(canViewAllStaffRecords() && typeof loadMonthlyAttendanceAnalytics === "function") loadMonthlyAttendanceAnalytics();
 // OWNER DASHBOARD ACCESS
 const dashboardBtn = document.getElementById("dashboardBtn");
 
@@ -14728,7 +14736,7 @@ function dwAttendanceDuration(record){
 }
 
 async function getAttendanceRecordsForCurrentUser(){
-  const isOwner=String(currentUserRole||"").toLowerCase()==="owner";
+  const isOwner=canViewAllStaffRecords();
   if(!isOwner && !currentEmployeeAttendanceId) await resolveCurrentEmployeeAttendanceProfile();
   if(!isOwner && !currentEmployeeAttendanceId) throw new Error("EMPLOYEE_LINK_MISSING");
   const attendanceQuery=isOwner ? collection(db,"attendance") : query(collection(db,"attendance"),where("employeeId","==",currentEmployeeAttendanceId));
@@ -14737,7 +14745,7 @@ async function getAttendanceRecordsForCurrentUser(){
 }
 
 async function loadAttendanceHistoryEmployeeOptions(){
-  if(String(currentUserRole||"").toLowerCase()!=="owner") return;
+  if(!canViewAllStaffRecords()) return;
   const select=document.getElementById("attendanceHistoryEmployeeSelect");
   if(!select) return;
   try{
@@ -14748,14 +14756,14 @@ async function loadAttendanceHistoryEmployeeOptions(){
 }
 
 async function loadMonthlyAttendanceAnalytics(){
-  if(String(currentUserRole||"").toLowerCase()!=="owner") return;
+  if(!canViewAllStaffRecords()) return;
   const host=document.getElementById("monthlyAttendanceAnalytics");
   const monthInput=document.getElementById("attendanceAnalyticsMonth");
   if(!host||!monthInput) return;
   if(!monthInput.value){const m=getManilaDateTime().date.slice(0,7);monthInput.value=m;}
   host.innerHTML='<p class="small">Loading monthly attendance...</p>';
   try{
-    const isOwner=String(currentUserRole||"").toLowerCase()==="owner";
+    const isOwner=canViewAllStaffRecords();
     const records=await getAttendanceRecordsForCurrentUser();
     const prefix=monthInput.value;
     let monthRows=records.filter(r=>dwShiftDate(r).startsWith(prefix));
@@ -14779,12 +14787,12 @@ async function loadMonthlyAttendanceAnalytics(){
 }
 
 async function loadEmployeeAttendanceHistory(){
-  if(String(currentUserRole||"").toLowerCase()!=="owner") return;
+  if(!canViewAllStaffRecords()) return;
   const host=document.getElementById("employeeAttendanceHistoryResults");
   if(!host) return;
   host.innerHTML='<p class="small">Loading employee attendance history...</p>';
   try{
-    const isOwner=String(currentUserRole||"").toLowerCase()==="owner";
+    const isOwner=canViewAllStaffRecords();
     const from=document.getElementById("attendanceHistoryFrom").value;
     const to=document.getElementById("attendanceHistoryTo").value;
     const selectedEmployee=document.getElementById("attendanceHistoryEmployeeSelect")?.value||"ALL";
