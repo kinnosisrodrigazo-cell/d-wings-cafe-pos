@@ -3696,12 +3696,10 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
 
           <hr>
 
-          <div id="todayStaffAttendanceSection">
-            <h4>TODAY'S STAFF ATTENDANCE</h4>
+          <h4>TODAY'S STAFF ATTENDANCE</h4>
 
-            <div id="todayAttendanceList">
-              <p class="small">Attendance records will appear here.</p>
-            </div>
+          <div id="todayAttendanceList">
+            <p class="small">Attendance records will appear here.</p>
           </div>
          <!-- ATTENDANCE HISTORY -->
 <div id="attendanceHistorySection" style="margin-top:20px">
@@ -8155,7 +8153,7 @@ async function loadDashboardPayroll(){
       if(
         order.status === "COMPLETED" &&
         order.orderDate >= weekStart &&
-        order.orderDate <= today
+        order.orderDate <= payrollEnd
       ){
 
         const date = order.orderDate;
@@ -8595,15 +8593,17 @@ weeklyEl.innerHTML = `
 
 
   
+let selectedPayslipWeekOffset = 0;
+
 async function loadDashboardPayslips(){
 
   const payslipEl = document.getElementById("dashboardPayslips");
 
   if(!payslipEl) return;
 
-  // OWNER ACCESS ONLY
+  // Owner and authorized Team Leader access.
   if(!canViewAllStaffRecords()){
-    payslipEl.innerHTML = "<p class='small'>Owner access only.</p>";
+    payslipEl.innerHTML = "<p class='small'>You do not have permission to view staff payslips.</p>";
     return;
   }
 
@@ -8613,25 +8613,30 @@ async function loadDashboardPayslips(){
 
     const today = getManilaDateTime().date;
 
-    // GET CURRENT WEEK (MONDAY TO SUNDAY)
+    // PAYROLL WEEKS RUN MONDAY TO SUNDAY. Offset 0 = current week,
+    // 1 = last week, 2 = two weeks ago, and so on.
     const todayDate = new Date(today + "T12:00:00");
-    const weekDate = new Date(todayDate);
-    const weekday = weekDate.getDay();
-
-    weekDate.setDate(
-      weekDate.getDate() - (weekday === 0 ? 6 : weekday - 1)
+    const currentWeekStartDate = new Date(todayDate);
+    const weekday = currentWeekStartDate.getDay();
+    currentWeekStartDate.setDate(
+      currentWeekStartDate.getDate() - (weekday === 0 ? 6 : weekday - 1)
     );
 
-    const weekStart = weekDate.toLocaleDateString("en-CA", {
-      timeZone: "Asia/Manila"
-    });
+    const weekDate = new Date(currentWeekStartDate);
+    weekDate.setDate(weekDate.getDate() - (selectedPayslipWeekOffset * 7));
 
+    const formatPayslipDate = date =>
+      date.getFullYear() + "-" +
+      String(date.getMonth() + 1).padStart(2, "0") + "-" +
+      String(date.getDate()).padStart(2, "0");
+
+    const weekStart = formatPayslipDate(weekDate);
     const weekEndDate = new Date(weekDate);
     weekEndDate.setDate(weekEndDate.getDate() + 6);
-
-    const weekEnd = weekEndDate.toLocaleDateString("en-CA", {
-      timeZone: "Asia/Manila"
-    });
+    const weekEnd = formatPayslipDate(weekEndDate);
+    const payrollEnd = selectedPayslipWeekOffset === 0 && today < weekEnd
+      ? today
+      : weekEnd;
 
     const [
       employeesSnapshot,
@@ -8646,16 +8651,16 @@ async function loadDashboardPayslips(){
       getDocs(query(
         collection(db, "attendance"),
         where("date", ">=", weekStart),
-        where("date", "<=", today)
+        where("date", "<=", payrollEnd)
       )),
 
       getDoc(doc(db, "schedules", weekStart)),
 
-      // Limit order reads to the payroll period; VOID orders are filtered below.
+      // Limit order reads to the selected payroll period; VOID orders are filtered below.
       getDocs(query(
         collection(db, "orders"),
         where("orderDate", ">=", weekStart),
-        where("orderDate", "<=", today)
+        where("orderDate", "<=", payrollEnd)
       ))
 
     ]);
@@ -8677,7 +8682,7 @@ async function loadDashboardPayslips(){
 
       if(
         record.date >= weekStart &&
-        record.date <= today
+        record.date <= payrollEnd
       ){
         attendanceByStaffAndDate[
           `${record.employeeId}_${record.date}`
@@ -8730,9 +8735,7 @@ async function loadDashboardPayslips(){
       const currentDate = new Date(weekStart + "T12:00:00");
 
       while(
-        currentDate.toLocaleDateString("en-CA", {
-          timeZone: "Asia/Manila"
-        }) <= today
+        formatPayslipDate(currentDate) <= payrollEnd
       ){
 
         const date = currentDate.toLocaleDateString("en-CA", {
@@ -8830,24 +8833,53 @@ async function loadDashboardPayslips(){
 
     });
 
+    // Build the same week selector even when the selected week has no records,
+    // so the user can still move back to an earlier payroll period.
+    const weekOptions = Array.from({length: 13}, (_, index) => {
+      const optionStart = new Date(currentWeekStartDate);
+      optionStart.setDate(optionStart.getDate() - index * 7);
+      const optionEnd = new Date(optionStart);
+      optionEnd.setDate(optionEnd.getDate() + 6);
+      const label = index === 0 ? "CURRENT WEEK" :
+        index === 1 ? "LAST WEEK" :
+        index === 2 ? "2 WEEKS AGO" : `${index} WEEKS AGO`;
+      return `<option value="${index}" ${selectedPayslipWeekOffset === index ? "selected" : ""}>${label} — ${formatPayslipDate(optionStart)} to ${formatPayslipDate(optionEnd)}</option>`;
+    }).join("");
+
     // NO STAFF WORKED
     if(payslips.length === 0){
 
       payslipEl.innerHTML = `
-        <p class="small">
-          No staff attendance records for this week yet.
-        </p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <label for="payslipWeekSelector" style="font-weight:700">VIEW PAYSLIP PERIOD</label>
+          <select id="payslipWeekSelector" style="min-width:260px;max-width:100%;padding:10px;border-radius:8px">
+            ${weekOptions}
+          </select>
+        </div>
+        <p class="small">PAYROLL PERIOD: <strong>${weekStart} to ${weekEnd}</strong></p>
+        <p class="small">No staff attendance records for this week yet.</p>
       `;
-
+      document.getElementById("payslipWeekSelector")?.addEventListener("change", async event => {
+        selectedPayslipWeekOffset = Math.max(0, Math.min(12, Number(event.target.value) || 0));
+        await loadDashboardPayslips();
+      });
       return;
     }
 
-    // DISPLAY INDIVIDUAL PAYSLIPS
+
+    // DISPLAY INDIVIDUAL PAYSLIPS AND ALLOW PREVIOUS-WEEK LOOKUP.
     payslipEl.innerHTML = `
 
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <label for="payslipWeekSelector" style="font-weight:700">VIEW PAYSLIP PERIOD</label>
+        <select id="payslipWeekSelector" style="min-width:260px;max-width:100%;padding:10px;border-radius:8px">
+          ${weekOptions}
+        </select>
+      </div>
       <p class="small">
         PAYROLL PERIOD:
         <strong>${weekStart} to ${weekEnd}</strong>
+        ${selectedPayslipWeekOffset === 0 ? "(current week — updated through today)" : "(historical weekly payslip)"}
       </p>
 
       <div style="
@@ -8944,6 +8976,12 @@ async function loadDashboardPayslips(){
       </div>
 
     `;
+
+    const payslipWeekSelector = document.getElementById("payslipWeekSelector");
+    payslipWeekSelector?.addEventListener("change", async event => {
+      selectedPayslipWeekOffset = Math.max(0, Math.min(12, Number(event.target.value) || 0));
+      await loadDashboardPayslips();
+    });
 
     // VISIBILITY ONLY: hiding a payslip never deletes payroll or attendance data.
     const hiddenPayslipRows = payslips.filter(staff => hiddenPayslipIds.has(staff.id));
@@ -10170,16 +10208,6 @@ function loadTodayAttendance(){
 
   const isOwner =
     String(currentUserRole || "").toLowerCase() === "owner";
-
-  // Hide the unlinked staff-attendance panel for the designated report-view account.
-  const todayStaffAttendanceSection =
-    document.getElementById("todayStaffAttendanceSection");
-  if(todayStaffAttendanceSection){
-    todayStaffAttendanceSection.style.display =
-      String(currentAuthEmail || "").toLowerCase() === "kayeceezulueta55@gmail.com"
-        ? "none"
-        : "";
-  }
 
   const historySection =
     document.getElementById("attendanceHistorySection");
@@ -14045,7 +14073,7 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
     if(target === "employeeAttendancePage"){
       loadTodayAttendance();
       loadScheduleEmployees();
-      if(canViewAllStaffRecords()){
+      if(String(currentUserRole || "").toLowerCase() === "owner"){
         loadDashboardPayslips();
       }
     }
@@ -14083,7 +14111,7 @@ document.getElementById("employeeAttendanceBtn").addEventListener("click", () =>
 
   loadTodayAttendance();
   loadScheduleEmployees();
-  if(canViewAllStaffRecords()){
+  if(String(currentUserRole || "").toLowerCase() === "owner"){
     loadDashboardPayslips();
   }
 
