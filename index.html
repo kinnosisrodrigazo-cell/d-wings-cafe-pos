@@ -14073,7 +14073,7 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
     if(target === "employeeAttendancePage"){
       loadTodayAttendance();
       loadScheduleEmployees();
-      if(String(currentUserRole || "").toLowerCase() === "owner"){
+      if(canViewAllStaffRecords()){
         loadDashboardPayslips();
       }
     }
@@ -14111,7 +14111,7 @@ document.getElementById("employeeAttendanceBtn").addEventListener("click", () =>
 
   loadTodayAttendance();
   loadScheduleEmployees();
-  if(String(currentUserRole || "").toLowerCase() === "owner"){
+  if(canViewAllStaffRecords()){
     loadDashboardPayslips();
   }
 
