@@ -6762,6 +6762,14 @@ historyEl.innerHTML = `
 ` + historyDocs.map(orderDoc=>{
   const order = orderDoc.data();
   const status = order.status || "COMPLETED";
+  const isUnliOrder =
+    String(order.unliPackage || "").toUpperCase().includes("UNLI") ||
+    (order.items || []).some(item =>
+      ["UNLI 269 WINGS", "UNLI 299 WINGS"].includes(String(item.name || "").toUpperCase())
+    );
+  const refillCount = Math.max(0, Number(
+    order.refillCount ?? order.refillHistory?.length ?? 0
+  ) || 0);
 
   return `
     <div
@@ -6817,6 +6825,22 @@ historyEl.innerHTML = `
           </div>
         `).join("")}
 
+        ${isUnliOrder ? `
+          <div style="
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            margin:4px 0;
+            padding:4px 8px;
+            border-radius:6px;
+            background:rgba(231,173,62,.12);
+            border:1px solid rgba(231,173,62,.3);
+            color:#e7ad3e;
+            font-weight:800;
+          ">
+            NO. OF REFILLS: ${refillCount}
+          </div>
+        ` : ""}
         ${Number(order.upgradeAmount) > 0 ? `<div style="color:#e7ad3e">UNLI UPGRADE: +${peso(order.upgradeAmount)}</div>` : ""}
         <strong>TOTAL: ${peso(getOrderSalesTotal(order))}</strong>
 
@@ -13262,6 +13286,21 @@ const peopleIcons = Array.from(
   </div>
 </div>
 
+<div style="margin-top:10px;padding:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:10px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <strong style="font-size:12px;color:#f2c66d">REFILLS: ${Number(order.refillCount)||0}</strong>
+    <button type="button" data-refill-unli="${escapeHTML(order.id)}"
+      ${endMillis <= Date.now() ? "disabled" : ""}
+      style="padding:9px 16px;background:${endMillis <= Date.now() ? '#555' : '#239b57'};color:#fff;border:0;border-radius:8px;font-size:11px;font-weight:900;cursor:${endMillis <= Date.now() ? 'not-allowed' : 'pointer'}">
+      + REFILL
+    </button>
+  </div>
+  ${(Array.isArray(order.refillHistory) && order.refillHistory.length) ? `
+    <div style="margin-top:8px;font-size:10px;color:#c9c9c9">
+      ${order.refillHistory.map((entry,index)=>`<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,.07)"><strong>REFILL ${index+1}:</strong> ${Array.isArray(entry.flavors)?entry.flavors.map(flavor=>escapeHTML(flavor)).join(', '):'Flavor not recorded'}</div>`).join('')}
+    </div>` : '<div class="small" style="margin-top:5px;color:#999">No refills recorded yet.</div>'}
+</div>
+
 <div style="display:flex;gap:8px;margin-top:12px">
 
   <button
@@ -13284,6 +13323,11 @@ const peopleIcons = Array.from(
       `;
     }).join("");
   }
+
+// OPEN UNLI REFILL FLAVOR SELECTOR
+unliContainer.querySelectorAll("[data-refill-unli]").forEach(button => {
+  button.addEventListener("click", () => openUnliRefillModal(button.dataset.refillUnli));
+});
 
 // FINISH UNLI BUTTON
 unliContainer.querySelectorAll("[data-finish-unli]").forEach(button => {
@@ -13505,6 +13549,129 @@ async function restoreUnliToQueue(orderId){
 
   }
 
+}
+
+// ===================================
+// UNLI REFILL TRACKING
+// One successful confirmation = one refill, regardless of flavor count.
+// Refill is permitted only while the original 60-minute session is active.
+// ===================================
+let selectedUnliRefillOrderId = null;
+let isSavingUnliRefill = false;
+
+function ensureUnliRefillModal(){
+  if(document.getElementById("unliRefillModal")) return;
+  if(!document.getElementById("unliRefillStyles")){
+    const style=document.createElement("style");
+    style.id="unliRefillStyles";
+    style.textContent=`
+      #unliRefillModal{box-sizing:border-box;backdrop-filter:blur(7px);}
+      #unliRefillModal *{box-sizing:border-box;}
+      #unliRefillModal .unli-refill-panel{width:min(1040px,100%);max-height:min(90vh,900px);overflow:auto;background:#171a1d;border:1px solid rgba(242,198,109,.25);border-radius:20px;padding:clamp(16px,3vw,26px);color:#f7f7f7;box-shadow:0 24px 80px rgba(0,0,0,.55);}
+      #unliRefillModal .unli-refill-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px;}
+      #unliRefillModal .unli-refill-title{font-size:clamp(20px,3vw,25px);font-weight:850;letter-spacing:.02em;color:#f2d28b;}
+      #unliRefillModal #closeUnliRefill{background:#2b3035;color:#f5f5f5;border:1px solid #41474e;border-radius:10px;padding:10px 15px;font-weight:750;cursor:pointer;}
+      #unliRefillModal .unli-refill-help{color:#b9c0c7;font-size:14px;line-height:1.55;margin:8px 0 18px;}
+      #unliRefillModal #unliRefillFlavorList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(66px,auto);gap:10px;margin:0 0 16px;}
+      #unliRefillModal .unli-refill-option{display:flex;align-items:center;gap:12px;min-height:58px;padding:12px 14px;border:1px solid #3a4148;border-radius:12px;background:#22272c;color:#f4f5f6;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer;transition:border-color .15s,background .15s,transform .15s;}
+      #unliRefillModal .unli-refill-option:not(.is-unavailable):hover{border-color:#d4ad61;background:#292e33;}
+      #unliRefillModal .unli-refill-option:has(input:checked){border-color:#d4ad61;background:rgba(212,173,97,.13);}
+      #unliRefillModal .unli-refill-option input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;accent-color:#d4ad61;flex:0 0 19px;width:19px!important;height:19px!important;min-width:19px;margin:0!important;padding:0!important;cursor:pointer;}
+      #unliRefillModal .unli-refill-option.is-unavailable{opacity:.48;cursor:not-allowed;background:#1d2125;}
+      #unliRefillModal .unli-refill-option .unli-refill-flavor-name{flex:1;min-width:0;overflow-wrap:anywhere;}
+      #unliRefillModal .unli-unavailable-tag{flex:0 0 auto;color:#ffaaaa;font-size:10px;font-weight:800;letter-spacing:.04em;}
+      #unliRefillModal #unliRefillMessage{color:#ffaaaa;font-size:13px;line-height:1.4;min-height:0;margin:0 0 10px;}
+      #unliRefillModal #confirmUnliRefill{width:100%;min-height:54px;padding:14px 18px;background:linear-gradient(135deg,#21a36b,#168653);color:#fff;border:0;border-radius:12px;font-size:15px;font-weight:850;letter-spacing:.02em;cursor:pointer;box-shadow:0 8px 22px rgba(20,145,91,.2);}
+      #unliRefillModal #confirmUnliRefill:disabled{opacity:.6;cursor:wait;}
+      @media(max-width:820px){#unliRefillModal #unliRefillFlavorList{grid-template-columns:repeat(3,minmax(0,1fr));}}@media(max-width:560px){#unliRefillModal{padding:10px!important;}#unliRefillModal .unli-refill-panel{border-radius:16px;padding:16px;}#unliRefillModal #unliRefillFlavorList{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}#unliRefillModal .unli-refill-option{min-height:52px;padding:10px 9px;gap:8px;font-size:12px;}#unliRefillModal .unli-unavailable-tag{font-size:9px;}}
+    `;
+    document.head.appendChild(style);
+  }
+  const modal=document.createElement("div");
+  modal.id="unliRefillModal";
+  modal.className="modal-overlay hidden";
+  modal.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px";
+  modal.innerHTML=`<div class="unli-refill-panel">
+    <div class="unli-refill-head"><strong class="unli-refill-title">UNLI REFILL</strong><button type="button" id="closeUnliRefill">CLOSE</button></div>
+    <p class="unli-refill-help">Choose one or more available flavors. Unavailable flavors are shown but cannot be selected. One confirmation counts as one refill.</p>
+    <div id="unliRefillFlavorList"></div>
+    <div id="unliRefillMessage" role="status" aria-live="polite"></div>
+    <button type="button" id="confirmUnliRefill">CONFIRM REFILL (+1)</button>
+  </div>`;
+  document.body.appendChild(modal);
+  document.getElementById("closeUnliRefill").addEventListener("click",closeUnliRefillModal);
+  document.getElementById("confirmUnliRefill").addEventListener("click",saveUnliRefill);
+}
+
+function closeUnliRefillModal(){
+  if(isSavingUnliRefill) return;
+  document.getElementById("unliRefillModal")?.classList.add("hidden");
+  selectedUnliRefillOrderId=null;
+}
+
+function openUnliRefillModal(orderId){
+  const order=activeQueueOrders.find(item=>item.id===orderId);
+  const endMillis=order?.unliEndsAt?.toMillis?.()||0;
+  if(!order || order.servingStatus!=="UNLI_ACTIVE" || !endMillis || endMillis<=Date.now()){
+    alert("REFILL is no longer available. The 60-minute UNLI session has ended or this order is no longer active in the queue.");
+    return;
+  }
+  ensureUnliRefillModal();
+  selectedUnliRefillOrderId=orderId;
+  const list=document.getElementById("unliRefillFlavorList");
+  const flavors=Array.isArray(DW_SAUCE_FLAVORS)?DW_SAUCE_FLAVORS:[];
+  list.innerHTML=flavors.map(flavor=>{
+    const unavailable=isWingFlavorUnavailable(flavor);
+    return `<label class="unli-refill-option ${unavailable?'is-unavailable':''}">
+      <input type="checkbox" data-unli-refill-flavor="${escapeHTML(flavor)}" ${unavailable?'disabled':''}>
+      <span class="unli-refill-flavor-name">${escapeHTML(flavor)}</span>
+      ${unavailable?'<span class="unli-unavailable-tag">UNAVAILABLE</span>':''}
+    </label>`;
+  }).join("");
+  document.getElementById("unliRefillMessage").textContent="";
+  document.getElementById("confirmUnliRefill").disabled=false;
+  document.getElementById("unliRefillModal").classList.remove("hidden");
+}
+
+async function saveUnliRefill(){
+  if(isSavingUnliRefill || !selectedUnliRefillOrderId) return;
+  const message=document.getElementById("unliRefillMessage");
+  const confirmButton=document.getElementById("confirmUnliRefill");
+  const selected=[...document.querySelectorAll('[data-unli-refill-flavor]:checked:not(:disabled)')].map(input=>input.dataset.unliRefillFlavor);
+  if(!selected.length){message.textContent="Please select at least one available flavor.";return;}
+  const orderId=selectedUnliRefillOrderId;
+  const user=auth.currentUser;
+  isSavingUnliRefill=true;
+  confirmButton.disabled=true;
+  confirmButton.textContent="RECORDING REFILL...";
+  try{
+    const orderRef=doc(db,"orders",orderId);
+    await runTransaction(db,async transaction=>{
+      const snap=await transaction.get(orderRef);
+      if(!snap.exists()) throw new Error("ORDER_NOT_FOUND");
+      const order=snap.data();
+      const endMillis=order.unliEndsAt?.toMillis?.()||0;
+      if(order.status==="VOID" || order.servingStatus!=="UNLI_ACTIVE" || !endMillis || endMillis<=Date.now()){
+        throw new Error("REFILL_NOT_ALLOWED");
+      }
+      const currentHistory=Array.isArray(order.refillHistory)?order.refillHistory:[];
+      transaction.update(orderRef,{
+        refillCount:(Number(order.refillCount)||0)+1,
+        refillHistory:[...currentHistory,{flavors:selected,refilledAt:Timestamp.now(),refilledByEmail:user?.email||"",refilledByUid:user?.uid||""}],
+        lastRefillAt:serverTimestamp(),
+        updatedAt:serverTimestamp()
+      });
+    });
+    document.getElementById("unliRefillModal").classList.add("hidden");
+    selectedUnliRefillOrderId=null;
+  }catch(error){
+    console.error("UNLI refill save error:",error);
+    message.textContent=error.message==="REFILL_NOT_ALLOWED"?"REFILL DENIED: the 60-minute session has ended or the order was removed from the active queue.":error.message==="ORDER_NOT_FOUND"?"Order not found.":"Unable to record refill. Please check your connection and try again.";
+  }finally{
+    isSavingUnliRefill=false;
+    confirmButton.disabled=false;
+    confirmButton.textContent="CONFIRM REFILL (+1)";
+  }
 }
 
 // OPEN UNLI UPGRADE MODAL
