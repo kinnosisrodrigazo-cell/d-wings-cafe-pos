@@ -3666,12 +3666,12 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
         <div id="dashboardAttendance">
           <p class="small" style="margin:0 0 12px;color:#aeb9c8">STANDARD STAFF SHIFT: 3:00 PM – 12:00 AM (MIDNIGHT ON THE NEXT DATE)</p>
           <div style="margin-bottom:15px">
-            <label>EMPLOYEE BARCODE</label>
+            <label>EMPLOYEE ID / BARCODE</label>
 
             <input
               type="text"
               id="attendanceBarcodeInput"
-              placeholder="Type or scan employee barcode..."
+              placeholder="Enter DW employee ID or scan barcode..."
               autocomplete="off"
               style="width:100%;padding:12px"
             >
@@ -9800,14 +9800,27 @@ async function findAttendanceEmployee(){
 
     let snapshot = await getDocs(employeeQuery);
 
-    // Also allow the employee ID (for example DW-0001) to be entered.
-    // This is a fallback so existing barcode-based attendance remains unchanged.
+    // Allow the employee ID (for example DW-0005) as well as the barcode.
+    // First check the employeeId field used by existing employee records.
     if(snapshot.empty){
       employeeQuery = query(
         collection(db, "employees"),
         where("employeeId", "==", barcode)
       );
       snapshot = await getDocs(employeeQuery);
+    }
+
+    // Some installations use the DW employee ID as the Firestore document ID.
+    // Check that exact document too, without changing the shared Gmail login.
+    if(snapshot.empty){
+      const employeeIdDoc = await getDoc(doc(db, "employees", barcode));
+      if(employeeIdDoc.exists()){
+        snapshot = {
+          empty: false,
+          size: 1,
+          docs: [employeeIdDoc]
+        };
+      }
     }
 
     if(snapshot.empty){
