@@ -9589,48 +9589,94 @@ async function getAttendancePhotoURL(employeeId, date){
 }
 
 
-function getAttendanceGPS(){
-  return new Promise((resolve, reject) => {
-    if(!window.isSecureContext){
-      reject(new Error("GPS_REQUIRES_HTTPS"));
-      return;
-    }
-    if(!navigator.geolocation){
-      reject(new Error("GPS_UNAVAILABLE"));
-      return;
-    }
+async function getAttendanceGPS(){
+  if(!window.isSecureContext){
+    throw new Error("GPS_REQUIRES_HTTPS");
+  }
+  if(!navigator.geolocation){
+    throw new Error("GPS_UNAVAILABLE");
+  }
 
-    // Mobile browsers sometimes fail a single high-accuracy request even
-    // when location is enabled. Try a longer high-accuracy fix, then retry
-    // with the device's available location providers. Geofence validation
-    // still runs after a position is returned.
-    const runAttempt = (options, isFinal) => {
-      navigator.geolocation.getCurrentPosition(
-        position => resolve({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracy: position.coords.accuracy
-        }),
-        error => {
-          if(!isFinal){
-            runAttempt({enableHighAccuracy:false, timeout:30000, maximumAge:0}, true);
-            return;
-          }
-          const mapped = new Error(
-            error.code === 1 ? "GPS_PERMISSION_DENIED" :
-            error.code === 2 ? "GPS_POSITION_UNAVAILABLE" :
-            error.code === 3 ? "GPS_TIMEOUT" : "GPS_FAILED"
-          );
-          mapped.gpsCode = error.code;
-          mapped.gpsMessage = error.message || "";
-          reject(mapped);
-        },
-        options
-      );
-    };
+  // iPhone location estimates can jump between readings, especially indoors.
+  // Collect several fresh high-accuracy fixes and use the one with the
+  // smallest reported uncertainty instead of trusting one potentially noisy fix.
+  const readings = [];
+  let lastError = null;
 
-    runAttempt({enableHighAccuracy:true, timeout:45000, maximumAge:0}, false);
+  const getOneReading = (options) => new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const coords = position && position.coords;
+        const latitude = Number(coords && coords.latitude);
+        const longitude = Number(coords && coords.longitude);
+        const accuracy = Number(coords && coords.accuracy);
+
+        if(!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+           !Number.isFinite(accuracy) || accuracy < 0){
+          reject(new Error("GPS_INVALID_READING"));
+          return;
+        }
+
+        resolve({latitude, longitude, accuracy});
+      },
+      error => {
+        const mapped = new Error(
+          error.code === 1 ? "GPS_PERMISSION_DENIED" :
+          error.code === 2 ? "GPS_POSITION_UNAVAILABLE" :
+          error.code === 3 ? "GPS_TIMEOUT" : "GPS_FAILED"
+        );
+        mapped.gpsCode = error.code;
+        mapped.gpsMessage = error.message || "";
+        reject(mapped);
+      },
+      options
+    );
   });
+
+  // Three fresh readings allow transient iPhone GPS jumps to be filtered.
+  // Keep each attempt bounded so staff are not left waiting indefinitely.
+  for(let attempt = 0; attempt < 3; attempt++){
+    try{
+      const reading = await getOneReading({
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 0
+      });
+      readings.push(reading);
+    }catch(error){
+      lastError = error;
+      if(error.message === "GPS_PERMISSION_DENIED") throw error;
+    }
+
+    if(attempt < 2){
+      await new Promise(resolve => setTimeout(resolve, 700));
+    }
+  }
+
+  // If the high-accuracy provider did not return a fix, try the phone's
+  // available location providers once before reporting a GPS failure.
+  if(!readings.length){
+    try{
+      readings.push(await getOneReading({
+        enableHighAccuracy: false,
+        timeout: 10000,
+        maximumAge: 0
+      }));
+    }catch(error){
+      lastError = error;
+    }
+  }
+
+  if(!readings.length){
+    throw lastError || new Error("GPS_POSITION_UNAVAILABLE");
+  }
+
+  readings.sort((a, b) => a.accuracy - b.accuracy);
+  return {
+    ...readings[0],
+    readingsUsed: readings.length,
+    readings
+  };
 }
 
 function getAttendanceDistance(lat1, lng1, lat2, lng2){
@@ -9753,16 +9799,32 @@ async function captureAttendancePhoto(){
 }
 
 async function verifyAttendanceLocation(){
-  const position = await getAttendanceGPS();
+  const gpsResult = await getAttendanceGPS();
+  const readings = (gpsResult.readings || [gpsResult]).map(position => {
+    const distance = getAttendanceDistance(
+      ATTENDANCE_CAFE_LAT,
+      ATTENDANCE_CAFE_LNG,
+      position.latitude,
+      position.longitude
+    );
+    return {...position, distance};
+  });
 
-  const distance = getAttendanceDistance(
-    ATTENDANCE_CAFE_LAT,
-    ATTENDANCE_CAFE_LNG,
-    position.latitude,
-    position.longitude
+  // A single noisy GPS jump should not decide attendance. With multiple
+  // fixes, require a majority of readings to be inside the existing 50m
+  // boundary. This filters one bad outlier without disabling the geofence.
+  const insideReadings = readings.filter(
+    reading => reading.distance <= ATTENDANCE_RADIUS_METERS
   );
+  const requiredInsideReadings = Math.floor(readings.length / 2) + 1;
+  const acceptedReadings = insideReadings.length >= requiredInsideReadings
+    ? insideReadings
+    : readings;
 
-  if(distance > ATTENDANCE_RADIUS_METERS){
+  acceptedReadings.sort((a, b) => a.accuracy - b.accuracy);
+  const position = acceptedReadings[0];
+
+  if(insideReadings.length < requiredInsideReadings){
     throw new Error("OUTSIDE_CAFE_RADIUS");
   }
 
@@ -9770,7 +9832,8 @@ async function verifyAttendanceLocation(){
     latitude: position.latitude,
     longitude: position.longitude,
     accuracy: position.accuracy,
-    distanceFromCafe: Number(distance.toFixed(2))
+    distanceFromCafe: Number(position.distance.toFixed(2)),
+    gpsReadingsUsed: readings.length
   };
 }
 
@@ -9966,7 +10029,7 @@ async function recordAttendance(type){
 
       photoBlob = await captureAttendancePhoto();
 
-      message.textContent = "Verifying cafe location...";
+      message.textContent = "Checking store GPS location... Please wait a few seconds.";
 
       gpsInfo = await verifyAttendanceLocation();
 
@@ -10034,6 +10097,7 @@ async function recordAttendance(type){
           gpsLongitude: gpsInfo.longitude,
           gpsAccuracy: gpsInfo.accuracy,
           distanceFromCafe: gpsInfo.distanceFromCafe,
+          gpsReadingsUsed: gpsInfo.gpsReadingsUsed || 1,
 
           photoStored: true,
           photoStorage: "SUPABASE",
