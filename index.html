@@ -9488,7 +9488,7 @@ async function saveAttendancePhoto(employeeId, date, photoBlob){
     throw new Error("FIREBASE_LOGIN_REQUIRED");
   }
 
-  const idToken = await user.getIdToken();
+  const idToken = await user.getIdToken(true);
 
   const formData = new FormData();
 
@@ -9511,11 +9511,16 @@ async function saveAttendancePhoto(employeeId, date, photoBlob){
     }
   );
 
-  const result = await response.json();
+  let result;
+  try{ result = await response.json(); }
+  catch(_){ result = {error:`PHOTO_SERVER_HTTP_${response.status}`}; }
 
   if(!response.ok || !result.success){
-    console.error("Supabase photo upload failed:", result);
-    throw new Error(result.error || "PHOTO_UPLOAD_FAILED");
+    console.error("Supabase photo upload failed:", response.status, result);
+    const serverError = String(result.error || result.message || "PHOTO_UPLOAD_FAILED");
+    const error = new Error(serverError);
+    error.httpStatus = response.status;
+    throw error;
   }
 
   return true;
@@ -9531,7 +9536,7 @@ async function getAttendancePhotoURL(employeeId, date){
     throw new Error("FIREBASE_LOGIN_REQUIRED");
   }
 
-  const idToken = await user.getIdToken();
+  const idToken = await user.getIdToken(true);
 
   const response = await fetch(
     "https://qtmupngryhnliugrfnnv.supabase.co/functions/v1/attendance-photos",
@@ -9562,24 +9567,45 @@ async function getAttendancePhotoURL(employeeId, date){
 
 function getAttendanceGPS(){
   return new Promise((resolve, reject) => {
+    if(!window.isSecureContext){
+      reject(new Error("GPS_REQUIRES_HTTPS"));
+      return;
+    }
     if(!navigator.geolocation){
       reject(new Error("GPS_UNAVAILABLE"));
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      position => resolve({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy
-      }),
-      error => reject(new Error("GPS_FAILED")),
-      {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0
-      }
-    );
+    // Mobile browsers sometimes fail a single high-accuracy request even
+    // when location is enabled. Try a longer high-accuracy fix, then retry
+    // with the device's available location providers. Geofence validation
+    // still runs after a position is returned.
+    const runAttempt = (options, isFinal) => {
+      navigator.geolocation.getCurrentPosition(
+        position => resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy
+        }),
+        error => {
+          if(!isFinal){
+            runAttempt({enableHighAccuracy:false, timeout:30000, maximumAge:0}, true);
+            return;
+          }
+          const mapped = new Error(
+            error.code === 1 ? "GPS_PERMISSION_DENIED" :
+            error.code === 2 ? "GPS_POSITION_UNAVAILABLE" :
+            error.code === 3 ? "GPS_TIMEOUT" : "GPS_FAILED"
+          );
+          mapped.gpsCode = error.code;
+          mapped.gpsMessage = error.message || "";
+          reject(mapped);
+        },
+        options
+      );
+    };
+
+    runAttempt({enableHighAccuracy:true, timeout:45000, maximumAge:0}, false);
   });
 }
 
@@ -10103,13 +10129,38 @@ async function recordAttendance(type){
         "Camera unavailable or permission denied. TIME IN not recorded.";
 
     }else if(
+      error.message === "GPS_REQUIRES_HTTPS"
+    ){
+      message.textContent =
+        "GPS requires a secure HTTPS page. Open the official POS HTTPS link, then allow Location access in your browser.";
+
+    }else if(
+      error.message === "GPS_PERMISSION_DENIED"
+    ){
+      message.textContent =
+        "Location permission is blocked. Enable Location for this site in your browser settings, allow device location, then retry TIME IN.";
+
+    }else if(
+      error.message === "GPS_TIMEOUT"
+    ){
+      message.textContent =
+        "GPS timed out. Turn on device Location, enable precise location, move near a window or outdoors, and retry TIME IN.";
+
+    }else if(
+      error.message === "GPS_POSITION_UNAVAILABLE" ||
       error.message === "GPS_UNAVAILABLE" ||
       error.message === "GPS_FAILED" ||
       error.name === "GeolocationPositionError"
     ){
-
       message.textContent =
-        "GPS unavailable or permission denied. TIME IN not recorded.";
+        "Your device could not determine its location. Turn on GPS/Location Services and retry TIME IN.";
+
+    }else if(
+      /ACCOUNT_NOT_AUTORIZED|ACCOUNT_NOT_AUTHORIZED|unauthorized|forbidden/i.test(String(error.message||""))
+    ){
+      console.error("Attendance photo authorization rejected:", error);
+      message.textContent =
+        "Attendance photo upload was rejected by the server (ACCOUNT_NOT_AUTHORIZED). Your attendance was not recorded. Refresh your POS login; if it continues, the Supabase attendance-photos function must authorize this active POS account.";
 
     }else{
 
