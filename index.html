@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#071426">
-<title>D' Wings Cafe POS</title>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<title>D' Wings Cafe POS — Performance Optimized</title>
 
 <style>
 *{box-sizing:border-box}
@@ -4357,10 +4360,7 @@ body:has(#employeeAttendancePage:not(.hidden)) #employeeAttendancePage .staff-sc
     </div>
   </div>
 </div>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
-
+  
 <script type="module">
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
@@ -4388,10 +4388,54 @@ import {
 
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 
-Chart.register(ChartDataLabels);
-  console.log("ExcelJS:", typeof ExcelJS);
-console.log("Chart.js:", typeof Chart);
-console.log("ChartDataLabels:", typeof ChartDataLabels);
+// Heavy reporting libraries are loaded only when their features are used.
+// This keeps login and normal cashier startup from waiting for Excel/Chart downloads.
+let dwChartLibrariesPromise = null;
+let dwExcelLibraryPromise = null;
+
+function dwLoadClassicScript(src){
+  return new Promise((resolve,reject)=>{
+    const existing = [...document.scripts].find(script=>script.src===src);
+    if(existing){
+      if(existing.dataset.loaded === "true") return resolve();
+      existing.addEventListener("load",resolve,{once:true});
+      existing.addEventListener("error",()=>reject(new Error("LIBRARY_LOAD_FAILED: "+src)),{once:true});
+      return;
+    }
+    const script=document.createElement("script");
+    script.src=src;
+    script.async=true;
+    script.onload=()=>{script.dataset.loaded="true";resolve();};
+    script.onerror=()=>reject(new Error("LIBRARY_LOAD_FAILED: "+src));
+    document.head.appendChild(script);
+  });
+}
+
+function ensureChartLibraries(){
+  if(typeof Chart !== "undefined" && typeof ChartDataLabels !== "undefined"){
+    if(!window.__dwChartLabelsRegistered){Chart.register(ChartDataLabels);window.__dwChartLabelsRegistered=true;}
+    return Promise.resolve();
+  }
+  if(!dwChartLibrariesPromise){
+    dwChartLibrariesPromise=(async()=>{
+      await dwLoadClassicScript("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js");
+      await dwLoadClassicScript("https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0");
+      if(typeof Chart === "undefined" || typeof ChartDataLabels === "undefined") throw new Error("CHART_LIBRARY_UNAVAILABLE");
+      if(!window.__dwChartLabelsRegistered){Chart.register(ChartDataLabels);window.__dwChartLabelsRegistered=true;}
+    })().catch(error=>{dwChartLibrariesPromise=null;throw error;});
+  }
+  return dwChartLibrariesPromise;
+}
+
+function ensureExcelLibrary(){
+  if(typeof ExcelJS !== "undefined") return Promise.resolve();
+  if(!dwExcelLibraryPromise){
+    dwExcelLibraryPromise=dwLoadClassicScript("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js")
+      .then(()=>{if(typeof ExcelJS === "undefined") throw new Error("EXCEL_LIBRARY_UNAVAILABLE");})
+      .catch(error=>{dwExcelLibraryPromise=null;throw error;});
+  }
+  return dwExcelLibraryPromise;
+}
 
 const firebaseConfig = {
   apiKey: "AIzaSyDzlVtp5ryG-t4Nc4QhuvrIFTj6ACcXfEo",
@@ -9633,37 +9677,34 @@ async function getAttendanceGPS(){
     );
   });
 
-  // iPhones can take longer than 12 seconds to obtain a fresh high-accuracy
-  // GPS fix, especially indoors or immediately after Location Services wakes.
-  // Give the first request enough time, then allow a short-lived cached fix
-  // for the follow-up samples so the staff member is not forced to wait
-  // through three full cold-start GPS requests.
-  for(let attempt = 0; attempt < 3; attempt++){
-    try{
-      const reading = await getOneReading({
-        enableHighAccuracy: true,
-        timeout: attempt === 0 ? 30000 : 18000,
-        maximumAge: attempt === 0 ? 0 : 8000
-      });
-      readings.push(reading);
-    }catch(error){
-      lastError = error;
-      if(error.message === "GPS_PERMISSION_DENIED") throw error;
-    }
+  // Request three high-accuracy samples concurrently. The previous serial
+  // approach could wait 30s + 18s + 18s before its fallback, even when the
+  // phone had already obtained a usable fix. Keep the existing three-sample
+  // majority geofence, but cap the normal wait to one GPS timeout window.
+  const sampleResults = await Promise.allSettled([
+    getOneReading({enableHighAccuracy:true, timeout:12000, maximumAge:0}),
+    getOneReading({enableHighAccuracy:true, timeout:12000, maximumAge:3000}),
+    getOneReading({enableHighAccuracy:true, timeout:12000, maximumAge:6000})
+  ]);
 
-    if(attempt < 2 && readings.length < 3){
-      await new Promise(resolve => setTimeout(resolve, 350));
+  for(const result of sampleResults){
+    if(result.status === "fulfilled") readings.push(result.value);
+    else {
+      lastError = result.reason;
+      if(result.reason?.message === "GPS_PERMISSION_DENIED"){
+        throw result.reason;
+      }
     }
   }
 
-  // If high-accuracy GPS did not return any fix, allow the phone's network/
-  // Wi-Fi-assisted location provider more time before reporting a failure.
+  // If high-accuracy GPS returned no fix, allow a shorter network/Wi-Fi
+  // assisted fallback. This preserves location verification and its radius.
   if(!readings.length){
     try{
       readings.push(await getOneReading({
-        enableHighAccuracy: false,
-        timeout: 20000,
-        maximumAge: 5000
+        enableHighAccuracy:false,
+        timeout:8000,
+        maximumAge:5000
       }));
     }catch(error){
       lastError = error;
@@ -10028,21 +10069,21 @@ async function recordAttendance(type){
         throw new Error("ALREADY_IN");
       }
 
-      message.textContent = "Opening camera...";
+      message.textContent = "Opening camera and checking store location...";
 
-      photoBlob = await captureAttendancePhoto();
-
-      message.textContent = "Checking store GPS location... Please wait a few seconds.";
-
-      gpsInfo = await verifyAttendanceLocation();
+      // Camera capture and GPS verification are independent. Run them at the
+      // same time so staff do not wait for one to finish before the other starts.
+      // Both checks remain mandatory before the attendance transaction.
+      const [capturedPhoto, verifiedGPS] = await Promise.all([
+        captureAttendancePhoto(),
+        verifyAttendanceLocation()
+      ]);
+      photoBlob = capturedPhoto;
+      gpsInfo = verifiedGPS;
 
       message.textContent = "Saving attendance photo...";
 
-      await saveAttendancePhoto(
-        employee.id,
-        date,
-        photoBlob
-      );
+      await saveAttendancePhoto(employee.id, date, photoBlob);
     }
 
     const { time } = getManilaDateTime();
@@ -11220,6 +11261,13 @@ updateSalesVisibility();
   }
 }
 async function exportDailyReport(){
+  try{
+    await Promise.all([ensureExcelLibrary(), ensureChartLibraries()]);
+  }catch(error){
+    console.error("Export libraries failed to load:",error);
+    alert("Export libraries could not load. Check your internet connection and try again.");
+    return;
+  }
 
   if(currentUserRole !== "owner"){
     alert("Access denied. Only the owner can export reports.");
@@ -12870,7 +12918,8 @@ if(canViewAllStaffRecords()){
   const employeeSelect = document.getElementById("attendanceHistoryEmployeeSelect");
   if(employeeSelect) employeeSelect.disabled = true;
 }
-if(canViewAllStaffRecords() && typeof loadMonthlyAttendanceAnalytics === "function") loadMonthlyAttendanceAnalytics();
+// Owner-only monthly analytics are loaded when the attendance page is opened,
+// not during authentication, so they do not delay the first usable POS screen.
 // OWNER DASHBOARD ACCESS
 const dashboardBtn = document.getElementById("dashboardBtn");
 
@@ -14373,6 +14422,8 @@ document.querySelectorAll(".terminal-nav button").forEach(button=>{
       loadScheduleEmployees();
       if(canViewAllStaffRecords()){
         loadDashboardPayslips();
+        if(typeof loadMonthlyAttendanceAnalytics === "function") loadMonthlyAttendanceAnalytics();
+        if(typeof loadEmployeeAttendanceHistory === "function") loadEmployeeAttendanceHistory();
       }
     }
     if(target === "inventoryPage"){
@@ -14411,6 +14462,8 @@ document.getElementById("employeeAttendanceBtn").addEventListener("click", () =>
   loadScheduleEmployees();
   if(canViewAllStaffRecords()){
     loadDashboardPayslips();
+    if(typeof loadMonthlyAttendanceAnalytics === "function") loadMonthlyAttendanceAnalytics();
+    if(typeof loadEmployeeAttendanceHistory === "function") loadEmployeeAttendanceHistory();
   }
 
 });
@@ -14435,11 +14488,14 @@ document.getElementById("dashboardBtn").addEventListener("click", async () => {
 document.getElementById("dashboardPage").classList.remove("hidden");
 document.getElementById("app").classList.remove("sales-nav-compact");
 window.scrollTo(0, 0);
+const chartLibrariesReady = ensureChartLibraries().catch(error=>{
+  console.warn("Dashboard chart libraries could not be loaded:",error);
+});
 loadDashboardPayroll();
 // These all-time rankings load once when the owner opens the dashboard.
 loadDashboardRankings();
 // Load payslips as the dashboard opens so the loading state is tied to the visible page.
-await loadDashboardPayslips();
+await Promise.all([loadDashboardPayslips(), chartLibrariesReady]);
 startDashboardRealtime();
 
 document.querySelectorAll(".terminal-nav button").forEach(button => {
