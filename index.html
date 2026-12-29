@@ -9633,14 +9633,17 @@ async function getAttendanceGPS(){
     );
   });
 
-  // Three fresh readings allow transient iPhone GPS jumps to be filtered.
-  // Keep each attempt bounded so staff are not left waiting indefinitely.
+  // iPhones can take longer than 12 seconds to obtain a fresh high-accuracy
+  // GPS fix, especially indoors or immediately after Location Services wakes.
+  // Give the first request enough time, then allow a short-lived cached fix
+  // for the follow-up samples so the staff member is not forced to wait
+  // through three full cold-start GPS requests.
   for(let attempt = 0; attempt < 3; attempt++){
     try{
       const reading = await getOneReading({
         enableHighAccuracy: true,
-        timeout: 12000,
-        maximumAge: 0
+        timeout: attempt === 0 ? 30000 : 18000,
+        maximumAge: attempt === 0 ? 0 : 8000
       });
       readings.push(reading);
     }catch(error){
@@ -9648,19 +9651,19 @@ async function getAttendanceGPS(){
       if(error.message === "GPS_PERMISSION_DENIED") throw error;
     }
 
-    if(attempt < 2){
-      await new Promise(resolve => setTimeout(resolve, 700));
+    if(attempt < 2 && readings.length < 3){
+      await new Promise(resolve => setTimeout(resolve, 350));
     }
   }
 
-  // If the high-accuracy provider did not return a fix, try the phone's
-  // available location providers once before reporting a GPS failure.
+  // If high-accuracy GPS did not return any fix, allow the phone's network/
+  // Wi-Fi-assisted location provider more time before reporting a failure.
   if(!readings.length){
     try{
       readings.push(await getOneReading({
         enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 0
+        timeout: 20000,
+        maximumAge: 5000
       }));
     }catch(error){
       lastError = error;
